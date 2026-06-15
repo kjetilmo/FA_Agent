@@ -1,0 +1,1407 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Per-case OLGA flow-assurance studies driven by an LLM-in-the-loop MCP server.">
+      
+      
+      
+      
+        <link rel="prev" href="../development/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Project plan - FA Bot v2</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#plan-flow-assurance-proxy-model-bot-fa-bot-v2" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="FA Bot v2" class="md-header__button md-logo" aria-label="FA Bot v2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FA Bot v2
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Project plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/kjetilmo/fabot-v2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="FA Bot v2" class="md-nav__button md-logo" aria-label="FA Bot v2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    FA Bot v2
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/kjetilmo/fabot-v2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../case-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Case schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../olga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLGA integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#tldr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TL;DR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Done
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Done">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-0-scaffolding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 — Scaffolding ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-domain-model-scoped-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1 — Domain model ✅ (scoped down)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-olga-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2 — OLGA adapter ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-3-llm-facing-surface-replaces-the-original-mock-feasibility-study" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 3 — LLM-facing surface ✅ (replaces the original "mock feasibility study")
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification-current-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification (current state) ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outstanding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outstanding
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outstanding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-4-transient-runs-through-the-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 4 — Transient runs through the MCP ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-5-simulation-matrix-doe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 5 — Simulation matrix (DoE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-6-per-segment-gp-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 6 — Per-segment GP proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-7-adaptive-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 7 — Adaptive refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-8-transient-engine-on-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 8 — Transient engine on the proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-9-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 9 — Optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-10-worked-notebooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 10 — Worked notebooks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-11-local-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 11 — Local dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-12-multi-branch-network-topology-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 12 — Multi-branch network topology (done)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#house-decisions-still-good" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        House decisions (still good)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions-carry-into-phase-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions (carry into Phase 4+)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#tldr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TL;DR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Done
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Done">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-0-scaffolding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 — Scaffolding ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-domain-model-scoped-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1 — Domain model ✅ (scoped down)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-olga-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2 — OLGA adapter ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-3-llm-facing-surface-replaces-the-original-mock-feasibility-study" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 3 — LLM-facing surface ✅ (replaces the original "mock feasibility study")
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification-current-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification (current state) ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outstanding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outstanding
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outstanding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-4-transient-runs-through-the-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 4 — Transient runs through the MCP ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-5-simulation-matrix-doe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 5 — Simulation matrix (DoE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-6-per-segment-gp-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 6 — Per-segment GP proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-7-adaptive-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 7 — Adaptive refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-8-transient-engine-on-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 8 — Transient engine on the proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-9-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 9 — Optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-10-worked-notebooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 10 — Worked notebooks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-11-local-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 11 — Local dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-12-multi-branch-network-topology-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 12 — Multi-branch network topology (done)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#house-decisions-still-good" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        House decisions (still good)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions-carry-into-phase-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions (carry into Phase 4+)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="plan-flow-assurance-proxy-model-bot-fa-bot-v2">Plan: Flow Assurance Proxy-Model Bot (FA Bot v2)<a class="headerlink" href="#plan-flow-assurance-proxy-model-bot-fa-bot-v2" title="Permanent link">&para;</a></h1>
+<h2 id="tldr">TL;DR<a class="headerlink" href="#tldr" title="Permanent link">&para;</a></h2>
+<p>A Python library that drives OLGA steady-state cases via a flat Pydantic
+schema (<code>fabot.olga.case_runner.CaseSpec</code>) and an MCP server, with hooks for an LLM
+"flow-assurance expert" agent. The longer-term ambition — per-segment
+Gaussian Process surrogates, transient scenarios on top of the steady
+proxy, and an optimization layer — is staged behind the current,
+working live-OLGA surface.</p>
+<blockquote>
+<p><strong>Status (2026-05):</strong> the live-OLGA pipeline, the MCP surface, the
+bathymetry processor, the Darcy–Weisbach validation helper, and
+transient-mode <code>run_case</code> (with a flexible boundary schedule, the
+<code>.ppl</code> profile reader, and first-passage KPIs) are all delivered.
+<strong>Phase 12 (multi-branch network topology) is done</strong> — schema,
+emitter, per-branch results, per-branch estimator, profile / chain
+overrides, MCP <code>validate_network</code>, and a manifold example all
+landed. The proxy / optimization roadmap is intact but not yet started.</p>
+</blockquote>
+<hr />
+<h2 id="done">Done<a class="headerlink" href="#done" title="Permanent link">&para;</a></h2>
+<h3 id="phase-0-scaffolding">Phase 0 — Scaffolding ✅<a class="headerlink" href="#phase-0-scaffolding" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>pyproject.toml</code>, package layout <code>src/fabot/</code>, <code>tests/</code>, <code>docs/</code>,
+  <code>scripts/</code>, <code>examples/</code>.</li>
+<li>Anaconda <code>base</code> env (Python 3.13.5) is the standard interpreter; no
+  per-project venv. Dev extras: <code>pytest</code>, <code>ruff</code>, <code>mypy</code>. Docs extras:
+  <code>mkdocs</code>, <code>mkdocs-material</code>, <code>pymdown-extensions</code>. MCP extra: <code>mcp&gt;=1.0</code>.</li>
+</ul>
+<h3 id="phase-1-domain-model-scoped-down">Phase 1 — Domain model ✅ <em>(scoped down)</em><a class="headerlink" href="#phase-1-domain-model-scoped-down" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>fabot.domain</code> — <code>PipeSegment</code>, <code>Network</code>, <code>OperatingPoint</code>, <code>Fluid</code>
+  (Pydantic v2, frozen, <code>extra="forbid"</code>).</li>
+<li><strong>Deferred:</strong> <code>.tab</code> PVT parser and <code>OperatingRange</code> — not needed
+  until the DoE / proxy work starts (Phase 4+). The current adapter
+  passes <code>.tab</code> paths straight to OLGA without parsing.</li>
+</ul>
+<h3 id="phase-2-olga-adapter">Phase 2 — OLGA adapter ✅<a class="headerlink" href="#phase-2-olga-adapter" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>fabot.olga.OlgaAdapter</code> interface, <code>OpiBatchAdapter</code> (live <code>opi.exe</code>),
+  <code>StubAdapter</code> (test-only).</li>
+<li><code>GenkeyCaseBuilder</code> translates <code>Network</code> + <code>OperatingPoint</code> + <code>Fluid</code>
+  into a <code>.genkey</code>. <code>Toolchain.discover()</code> resolves OLGA paths and
+  validates the license file.</li>
+<li>Cloud-execution hard-blocked: <code>/k</code>, <code>/cloud</code>, <code>/token</code> rejected in
+  <code>OpiBatchAdapter.__init__</code> and in the final argv (defence in depth).</li>
+<li><code>tpl_reader.py</code> parses trends and per-segment profiles from <code>.tpl</code>.
+  <code>.ppl</code> parsing remains a follow-up.</li>
+</ul>
+<h3 id="phase-3-llm-facing-surface-replaces-the-original-mock-feasibility-study">Phase 3 — LLM-facing surface ✅ <em>(replaces the original "mock feasibility study")</em><a class="headerlink" href="#phase-3-llm-facing-surface-replaces-the-original-mock-feasibility-study" title="Permanent link">&para;</a></h3>
+<p>The original plan called for a hand-built sizing / cooldown / restart
+notebook. That was scrapped in favour of a reusable, agent-driven
+surface — the chat agent now plays the role of the analyst.</p>
+<ul>
+<li><code>fabot.olga.case_runner</code> — single-module flat API: <code>CaseSpec</code>, <code>PipeSpec</code>,
+  <code>BoundaryConditions</code>, <code>ScalarRequest</code> / <code>ProfileRequest</code> /
+  <code>TrendRequest</code>, <code>run_case</code> → <code>CaseResult</code>. KPIs always populated on
+  <code>status="ok"</code>; profiles &amp; trends written as CSV side files referenced
+  by <code>ArrayRef</code>. Failures returned as <code>status="failed"</code> with <code>error</code>,
+  never raised.</li>
+<li><code>fabot.tools.bathymetry_smoother</code> — <code>RawBathymetry</code>, <code>smooth</code>, <code>resample</code>,
+  <code>as_built_pipes</code>, <code>process_bathymetry</code>. Synthetic raw-data generation
+  lives in <code>scripts/synthetic_tieback.py</code> (out of the library / MCP
+  surface on purpose).</li>
+<li><code>fabot.tools.pressure_drop_validator.darcy_weisbach_estimate</code> — single-phase
+  Darcy–Weisbach ΔP estimator. Swamee–Jain for Re ≥ 4000, <code>64/Re</code> for
+  Re &lt; 2300, linear blend in between. Hydrostatic
+  <code>ρ·g·L·sin(inclination)</code>. Pure-Python, no PVT coupling.</li>
+<li><code>fabot.mcp.server</code> — four stdio tools: <code>run_case</code>, <code>read_array</code>,
+  <code>process_bathymetry</code>, <code>estimate_pressure_drop</code>. Tool descriptions
+  are load-bearing — they are the only thing the LLM sees.</li>
+<li>Agent guidance: <code>.github/instructions/fa-tool-reference.instructions.md</code>,
+  <code>.github/instructions/fa-heuristics.instructions.md</code>,
+  <code>.github/instructions/fa-recipes.instructions.md</code> ship the
+  ρ/μ defaults, plausibility bands, and study recipes the agent uses
+  during the realism check.</li>
+</ul>
+<h3 id="verification-current-state">Verification (current state) ✅<a class="headerlink" href="#verification-current-state" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>pytest -q</code> → <strong>37 passed, 1 skipped</strong> (the skip is the live-OLGA
+  smoke gate).</li>
+<li>Live-OLGA smoke run: <code>BasicCase</code> produces a real <code>.tpl</code> and the
+  parser returns finite KPIs.</li>
+<li><code>mkdocs build --strict</code> clean. Docs site has <code>index</code>, <code>case-spec</code>,
+  <code>mcp</code>, <code>olga</code>, <code>development</code>, <code>plan</code>.</li>
+</ul>
+<hr />
+<h2 id="outstanding">Outstanding<a class="headerlink" href="#outstanding" title="Permanent link">&para;</a></h2>
+<h3 id="phase-4-transient-runs-through-the-mcp">Phase 4 — Transient runs through the MCP ✅<a class="headerlink" href="#phase-4-transient-runs-through-the-mcp" title="Permanent link">&para;</a></h3>
+<p>The CLI/MCP <code>run_case</code> now dispatches transient cases when the
+<code>CaseSpec</code> carries an optional <code>transient</code> block.</p>
+<ol>
+<li><code>CaseSpec</code> gained <code>transient: TransientSpec | None</code>. <code>TransientSpec</code>
+   wraps a forward-fillable boundary <code>schedule</code> (<code>TransientStep</code>s for
+   inlet mass flow / T / GMF / outlet pressure), a list of
+   first-passage <code>kpis</code> (<code>TransientKpiRequest</code>s — e.g. cooldown time,
+   depressurisation time), and <code>profile_snapshots_s</code> for per-time
+   profile extraction. The single flexible schedule covers ramp,
+   shut-in (mass flow → 0), blowdown (outlet P drops), and restart in
+   one shape.</li>
+<li><code>GenkeyCaseBuilder.write_transient</code> now emits the schedule as
+   parallel <code>TIME=()</code> / <code>MASSFLOW=()</code> / <code>TEMPERATURE=()</code> arrays on the
+   SOURCE block, and switches the outlet NODE to a <code>TIME=()</code> /
+   <code>PRESSURE=()</code> form when the schedule carries a varying outlet P.
+   Known limitation: OLGA 2025.1.x does not accept time-varying
+   <code>GASFRACTION</code> on a SOURCE — the first-row value is held constant.</li>
+<li><code>parse_ppl</code> parses the <code>.ppl</code> profile-output file, including
+   BOUNDARY-typed (length N+1) and SECTION-typed (length N) variables.
+   Steady runs now also parse <code>.ppl</code> when present, replacing the
+   sparse-trend KPI/profile fallback.</li>
+<li><code>run_case</code> dispatches steady vs. transient on the presence of the
+   <code>transient</code> block — no separate tool. <code>CaseResult</code> gained <code>mode</code>
+   and <code>transient_kpis</code> fields. Transient profile CSVs use the
+   <code>(time_s, distance_m, pipe_index, var)</code> shape; steady CSVs keep the
+   <code>(segment_index, var)</code> shape.</li>
+<li>Heuristics-pack updates for cooldown / blowdown / restart
+   thresholds remain a follow-up — open against the playbooks pack.</li>
+</ol>
+<blockquote>
+<p><strong>Scope guard:</strong> still no transient <em>control</em> loop from Python via
+<code>OlgaIntSim</code> — that is Phase 8 territory. Phase 4 is batch transient
+only, driven by <code>opi.exe</code>.</p>
+</blockquote>
+<h3 id="phase-5-simulation-matrix-doe">Phase 5 — Simulation matrix (DoE)<a class="headerlink" href="#phase-5-simulation-matrix-doe" title="Permanent link">&para;</a></h3>
+<ol>
+<li><code>fabot.range.OperatingRange</code> — Pydantic schema for per-variable
+   min/max + distribution.</li>
+<li><code>fabot.doe.lhs</code> — Latin-Hypercube over an <code>OperatingRange</code>, with
+   simple constraint support (e.g., <code>P_in &gt; P_out</code>).</li>
+<li><code>fabot.doe.matrix</code> — bind samples to a <code>CaseSpec</code> template; persist
+   to parquet; resumable runs.</li>
+<li>License-aware parallel runner on top of <code>OpiBatchAdapter</code> (process
+   pool, throttled by license count).</li>
+<li>Sample-size heuristic baked in (≈10·d for LHS) so the agent can
+   ask "give me a screening matrix" without picking N itself.</li>
+</ol>
+<h3 id="phase-6-per-segment-gp-proxy">Phase 6 — Per-segment GP proxy<a class="headerlink" href="#phase-6-per-segment-gp-proxy" title="Permanent link">&para;</a></h3>
+<ol>
+<li><code>fabot.tools.tab_reader</code> — <code>.tab</code> reader + interpolators
+   (<code>rho_g(P,T)</code>, <code>rho_l(P,T)</code>, <code>mu</code>, enthalpies, GOR). Required so
+   the proxy can produce closure quantities without re-reading the
+   <code>.tab</code> from disk every call.</li>
+<li><code>fabot.proxy.SegmentGP</code> — one GP per output (ΔP, ΔT, holdup,
+   regime), shared kernel where reasonable, sklearn GPR first with a
+   <code>gpytorch</code> swap path.</li>
+<li><code>fabot.proxy.NetworkComposer</code> — chain <code>SegmentGP</code>s in network
+   order; resolve specified-<code>P_in</code>/<code>P_out</code> boundaries by Newton on the
+   unknown ṁ split.</li>
+<li><code>fabot.proxy.training</code> — per-segment train/val split, hyperparameter
+   search, LOO CV, joblib persistence.</li>
+<li><code>fabot.proxy.metrics</code> — segment R², network boundary-condition
+   error against an OLGA holdout.</li>
+</ol>
+<h3 id="phase-7-adaptive-refinement">Phase 7 — Adaptive refinement<a class="headerlink" href="#phase-7-adaptive-refinement" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Acquisition = GP posterior variance + boundary-error surrogate.</li>
+<li>Loop: train → score uncertainty over the operating range → batch
+   the next OLGA runs → retrain. Stop on tolerance or budget.</li>
+<li>Sample provenance + convergence stored alongside the matrix.</li>
+</ol>
+<h3 id="phase-8-transient-engine-on-the-proxy">Phase 8 — Transient engine on the proxy<a class="headerlink" href="#phase-8-transient-engine-on-the-proxy" title="Permanent link">&para;</a></h3>
+<ol>
+<li><code>fabot.transient.state</code> — per-segment ODE state (lumped or radial
+   wall T, liquid inventory, average P). Closure terms come from the
+   <code>SegmentGP</code> evaluated quasi-steadily each step.</li>
+<li>Scenarios: shut-in cooldown, restart / warm-up, blowdown, rate
+   ramp, terrain slugging.</li>
+<li>Integrator: <code>scipy.integrate.solve_ivp</code> (BDF/LSODA) with event
+   detection (e.g., T crosses hydrate curve).</li>
+<li>Validate against OLGA transient runs from Phase 4 / Phase 5; report
+   error envelopes.</li>
+</ol>
+<h3 id="phase-9-optimization">Phase 9 — Optimization<a class="headerlink" href="#phase-9-optimization" title="Permanent link">&para;</a></h3>
+<ol>
+<li><code>fabot.optimization.envelope</code> — feasibility region (no-touch
+   hydrate/wax, max ΔP, max holdup) using GP posterior mean ± k·σ.</li>
+<li><code>fabot.optimization.uvalue_design</code> — choose per-segment U-values
+   minimizing a CAPEX proxy s.t. cooldown-time ≥ target.</li>
+<li><code>fabot.optimization.restart_schedule</code> — multi-stage ramp profile
+   minimizing time s.t. transient pressure &amp; slug constraints.</li>
+<li><code>fabot.optimization.throughput</code> — maximize total flow s.t. envelope</li>
+<li>transient constraints.</li>
+<li>Common <code>Problem</code> adapter on top of <code>scipy.optimize</code> and <code>pymoo</code>.</li>
+</ol>
+<h3 id="phase-10-worked-notebooks">Phase 10 — Worked notebooks<a class="headerlink" href="#phase-10-worked-notebooks" title="Permanent link">&para;</a></h3>
+<p>Once the proxy + transient layers are in:
+<code>01_define_range_and_fluid.ipynb</code>, <code>02_build_simulation_matrix.ipynb</code>,
+<code>03_train_proxy.ipynb</code>, <code>04_transient_scenarios.ipynb</code>,
+<code>05_optimization.ipynb</code>. The current <code>scripts/synthetic_tieback.py</code>
+covers the steady-only use case the agent already supports.</p>
+<h3 id="phase-11-local-dashboard">Phase 11 — Local dashboard<a class="headerlink" href="#phase-11-local-dashboard" title="Permanent link">&para;</a></h3>
+<p><strong>Phase 11a — Spectator dashboard (in progress)</strong>
+A localhost FastAPI + HTMX/Alpine app that watches <code>runs/</code>, surfaces
+live status of every case workdir, embeds a custom SVG profile
+renderer of the network, tails OLGA logs in real time, and shows ETA
+progress bars. No write endpoints — strictly read-only over the
+filesystem and the OS process list. New module
+<code>src/fabot/dashboard/</code>. Launch via <code>python -m fabot.dashboard</code>.</p>
+<p><strong>Phase 11b — Browser-hosted agent chat (deferred)</strong>
+Adds an in-browser chat panel that drives <code>fabot.olga.case_runner.run_case</code> /
+<code>fabot.olga.chain_runner.run_chain</code> in-process behind a strict allow-list (no
+shell, no source edits, no cloud, per-session case-count budget).
+LLM provider pluggable; system prompt loaded from the three
+<code>.github/instructions/fa-*.instructions.md</code> packs. Gated behind an
+explicit <code>enable_chat=True</code> flag and a process-wide <code>socket</code>
+egress lock.</p>
+<h3 id="phase-12-multi-branch-network-topology-done">Phase 12 — Multi-branch network topology (done)<a class="headerlink" href="#phase-12-multi-branch-network-topology-done" title="Permanent link">&para;</a></h3>
+<p>Replace the flat single-train <code>pipes + boundary</code> schema with a
+graph-based <code>NetworkSpec</code> (branches + nodes + sources + connections)
+that can express general DAGs with multiple inlets, junction
+commingling, in-line offtakes, and multiple outlets. Source kinds:
+<strong>MASSFLOW</strong> (signed; current behaviour, negative = sink),
+<strong>PRESSUREDRIVEN</strong> (linear IPR), <strong>INFLOWRELATION</strong> (P/Q table).
+Hard migration — old <code>runs/</code> deleted, no compatibility shim.</p>
+<p><strong>Decisions (May 2026):</strong>
+- General DAG topology; cycles rejected.
+- Per-source <code>ProductionProfile</code> overrides; per-pressure-node outlet
+  overrides. Single-source/single-pressure-node shorthand kept.
+- Location grammar <code>BRANCH-&lt;name&gt;:PIPE-&lt;n&gt;[:section]</code>. Bare
+  <code>inlet</code>/<code>outlet</code> only valid on single-branch / single-source /
+  single-pressure-node networks.
+- Per-branch Darcy estimator only — no junction pressure-balance.
+- Hydrate curve stays global (one fluid table per case).
+- <code>process_bathymetry</code> stays single-branch.</p>
+<p><strong>Phase status:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12.1</td>
+<td>Schema (<code>NetworkSpec</code> + child models, <code>CaseSpec</code> rewrite, location parser)</td>
+<td>✅ Done (May 5, 2026; 236 tests pass)</td>
+</tr>
+<tr>
+<td>12.2</td>
+<td>Domain layer refactor (<code>Branch</code> / <code>Node</code> / <code>Connection</code>, per-source state)</td>
+<td>✅ Done — additive (255 tests pass). New types live alongside legacy <code>Network</code> / <code>OperatingPoint</code> until Phase 12.3 swaps the emitter. <code>NetworkSpec.to_domain()</code> bridge in place.</td>
+</tr>
+<tr>
+<td>12.3a</td>
+<td>Multi-branch steady emitter (<code>olga/multibranch_emitter.py</code>) + spike grammar verification</td>
+<td>✅ Done — 266 tests pass (11 new). OLGA grammar verified live by running an emitted two-well manifold + junction case end-to-end (<code>opi.exe</code>, NORMAL STOP). PRESSUREDRIVEN, INFLOWRELATION, in-line MASSFLOW, junction commingling all covered. Spike findings recorded in <code>.github/instructions/fa-olga-reference.instructions.md</code>. Not yet wired into the run path.</td>
+</tr>
+<tr>
+<td>12.3b</td>
+<td>Port transient / valves / restart into the multi-branch emitter; switch <code>SteadyCase</code> / <code>TransientCase</code> + <code>_materialize</code> to consume <code>MultiBranchNetwork</code></td>
+<td>✅ Done — 270 tests pass. Source promotion (NODE TYPE=MASSFLOW) dropped in favour of always-emit-SOURCE inside FLOWPATH (matches legacy emitter, unifies steady + transient). <code>render_multibranch_genkey</code> + <code>MultiBranchRenderOptions</code> now handle schedules, valves, and restart. <code>case_builder.GenkeyCaseBuilder</code> reduced to a ~120-line facade. <code>StubAdapter</code> derives flat scalars from the network. Live OLGA re-verification: SOURCE-based two-well manifold runs to NORMAL STOP.</td>
+</tr>
+<tr>
+<td>12.3</td>
+<td>Genkey emitter (flowpath-per-branch, NODE/CONNECTION blocks, source dispatcher)</td>
+<td>✅ Done — superseded by 12.3a + 12.3b.</td>
+</tr>
+<tr>
+<td>12.4</td>
+<td>Result parsing (branch-aware <code>.tpl</code> / <code>.ppl</code> columns, per-pressure-node KPIs, <code>per_branch</code> block on <code>CaseResult</code>)</td>
+<td>✅ Done — 272 tests pass. <code>_parse_tag_pairs</code> rewrite of catalog parsing; <code>BranchKpis</code> + <code>CaseResult.per_branch</code>; <code>_aggregate_kpis</code> produces top-level KPIs from per-branch (length-weighted mean_holdup, sum of inventory + heat loss). Multi-branch profile CSVs gain <code>branch_idx</code> column.</td>
+</tr>
+<tr>
+<td>12.5</td>
+<td>Per-branch ΔP estimator</td>
+<td>✅ Done — <code>BranchEstimate</code> per branch; in-line negative MASSFLOW reduces downstream flow correctly; PRESSUREDRIVEN/INFLOWRELATION listed in <code>skipped_sources</code>. Top-level <code>dp_total_pa</code> reports the largest branch ΔP. Junction pressure-balance intentionally skipped — documented in the docstring.</td>
+</tr>
+<tr>
+<td>12.6</td>
+<td>Profile / chain (per-source overrides, topology-equality guard)</td>
+<td>✅ Done — <code>ProfilePoint.{sources, outlet_pressures}</code> per-name override dicts; back-compat shorthand preserved. <code>ChainSpec</code> topology-equality guard rejects mismatched pipes / branches / nodes / connections.</td>
+</tr>
+<tr>
+<td>12.7</td>
+<td>MCP / CLI surface (tool descriptions, new <code>validate_network</code> tool, templates)</td>
+<td>✅ Done — 281 tests. New <code>validate_network</code> MCP tool + <code>validate-network</code> CLI subcommand. <code>run_case</code> description revised. New <code>scripts/case_template_manifold.json</code> (3-branch tree with two wells + manifold + riser).</td>
+</tr>
+<tr>
+<td>12.8</td>
+<td>Docs / instructions / examples (incl. new <code>examples/ManifoldTwoWell/</code>)</td>
+<td>✅ Done — plan, instruction packs, and example case files refreshed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Phase 12.1 deliverables (done):</strong>
+- <code>src/fabot/olga/network_builder.py</code> — <code>BranchSpec</code>, <code>NodeSpec</code>,
+  <code>EndpointRef</code>, <code>ConnectionSpec</code>, <code>SourceSpec</code> discriminated union
+  (massflow / pressuredriven / inflowrelation), <code>NetworkSpec</code> with
+  unique-name / endpoint-coverage / ≥1-pressure-node / acyclicity /
+  source-location validators, <code>parse_location</code> + <code>resolve_location</code>.
+- <code>src/fabot/olga/case_runner.py</code> — <code>CaseSpec.network</code> replaces <code>pipes</code> +
+  <code>boundary</code>. <code>BoundaryConditions</code> retained as a value-object compat
+  shim. New <code>make_single_branch_network()</code> helper bridges old
+  fixtures. Mid-branch valves and multi-branch / multi-source /
+  multi-PRESSURE-node topologies validate but raise clear "Phase
+  12.3" errors inside <code>run_case</code>.
+- <code>validation.py</code>, <code>profile.py</code> (<code>materialise_case</code>,
+  <code>identify_critical</code>), <code>dashboard/network.py</code>, <code>studies/cases.py</code>
+  migrated to read from <code>network</code>.
+- MCP <code>run_case</code> tool description rewritten around <code>network</code>.
+- 236 / 236 tests passing.</p>
+<p><strong>Verification (full Phase 12):</strong>
+- Genkey spike: hand-authored 2-branch + junction + PRESSUREDRIVEN
+  genkey runs through <code>opi.exe</code> end-to-end; verified keyword grammar
+  captured in repo memory before 12.3 emitter coding.
+- Golden genkeys for 5 fixture topologies (single-branch, tree, DAG,
+  withdrawal, IPR).
+- Live OLGA smoke on <code>examples/ManifoldTwoWell/</code>.
+- Estimator parity on <code>examples/Tieback20km/</code> (single-branch case)
+  vs pre-refactor result.
+- <code>mkdocs build</code> clean.</p>
+<hr />
+<h2 id="house-decisions-still-good">House decisions (still good)<a class="headerlink" href="#house-decisions-still-good" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Python only. The MCP server is the single LLM-facing surface — no CLI.</li>
+<li>OLGA is <strong>always local</strong>. <code>OpiBatchAdapter</code> blocks cloud switches in
+  two places.</li>
+<li><code>pydantic.BaseModel</code> with <code>frozen=True, extra="forbid"</code> everywhere.
+  No <code>dict</code>-typed configs leak across module boundaries.</li>
+<li>Per-segment GPs (matches OLGA's structure, reusable across topologies)
+  rather than a monolithic network surrogate.</li>
+<li>Transients on top of the steady proxy + segment ODEs (not LSTMs).</li>
+<li>LHS + variance-based adaptive DoE, not Sobol.</li>
+<li>Branched / looped networks deferred — v1 stays serial.</li>
+</ul>
+<h2 id="open-questions-carry-into-phase-4">Open questions (carry into Phase 4+)<a class="headerlink" href="#open-questions-carry-into-phase-4" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Phase 4 schema</strong>: extend <code>CaseSpec</code> in place, or split into
+   <code>SteadyCaseSpec</code> / <code>TransientCaseSpec</code> Pydantic types? Decide once
+   the transient-input surface is mapped out.</li>
+<li><strong>GP library</strong>: start with <code>scikit-learn</code> GPR for v1 (Phase 6),
+   abstract behind <code>SegmentGP</code>, switch to <code>gpytorch</code> if scaling or
+   deep kernels become necessary.</li>
+<li><strong>PVT scope</strong>: <code>.tab</code> interpolation remains the design-of-record
+   path. <strong>Native OLGA blackoil (<code>COMPOSITIONAL=BLACKOIL</code>) is
+   supported</strong> as of the Phase 12 follow-up — see
+   <code>BlackOilFluid</code> in <code>src/fabot/domain/fluid.py</code> and the
+   <code>fabot.fluids.presets</code> library — for screening cases without a
+   measured <code>.tab</code>. Compositional EOS (e.g., <code>neqsim</code>) is out of
+   scope unless a downstream user demands it.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1674 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Per-case OLGA flow-assurance studies driven by an LLM-in-the-loop MCP server.">
+      
+      
+      
+      
+        <link rel="prev" href="../profile/">
+      
+      
+        <link rel="next" href="../olga/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>MCP server - FA Bot v2</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mcp-server" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="FA Bot v2" class="md-header__button md-logo" aria-label="FA Bot v2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FA Bot v2
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              MCP server
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/kjetilmo/fabot-v2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="FA Bot v2" class="md-nav__button md-logo" aria-label="FA Bot v2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    FA Bot v2
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/kjetilmo/fabot-v2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../case-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Case schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run_case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_case
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_chain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identify_critical_points" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        identify_critical_points
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_wave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_wave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wave_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wave_status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wave_wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wave_wait
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check_numerics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_numerics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_array
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fetch_bathymetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fetch_bathymetry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#process_bathymetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        process_bathymetry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estimate_pressure_drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        estimate_pressure_drop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validate_network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        validate_network
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scope_open-scope_close-scope_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scope_open / scope_close / scope_status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-server-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the server does NOT do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../olga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLGA integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run_case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_case
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_chain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identify_critical_points" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        identify_critical_points
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run_wave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_wave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wave_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wave_status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wave_wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wave_wait
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check_numerics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_numerics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_array
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fetch_bathymetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fetch_bathymetry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#process_bathymetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        process_bathymetry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estimate_pressure_drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        estimate_pressure_drop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validate_network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        validate_network
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scope_open-scope_close-scope_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scope_open / scope_close / scope_status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-server-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the server does NOT do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mcp-server">MCP server<a class="headerlink" href="#mcp-server" title="Permanent link">&para;</a></h1>
+<p>Started by the <code>fabot-mcp</code> console script (or <code>python -m fabot.mcp.cli</code>).
+The server speaks stdio MCP and exposes sixteen tools, grouped by role:</p>
+<ul>
+<li><strong>Run cases (live OLGA):</strong> <code>run_case</code>, <code>run_chain</code>, <code>run_profile</code>,
+  <code>run_wave</code>.</li>
+<li><strong>Wave polling (no OLGA):</strong> <code>wave_status</code>, <code>wave_wait</code>.</li>
+<li><strong>Screening / validation (no OLGA):</strong> <code>identify_critical_points</code>,
+  <code>validate_network</code>, <code>estimate_pressure_drop</code>, <code>check_numerics</code>.</li>
+<li><strong>Bathymetry:</strong> <code>fetch_bathymetry</code>, <code>process_bathymetry</code>.</li>
+<li><strong>Data access:</strong> <code>read_array</code>.</li>
+<li><strong>Scope / workspace:</strong> <code>scope_open</code>, <code>scope_close</code>, <code>scope_status</code>.</li>
+</ul>
+<h2 id="run_case"><code>run_case</code><a class="headerlink" href="#run_case" title="Permanent link">&para;</a></h2>
+<p>Run one OLGA case end-to-end. Steady by default; transient when the
+<code>CaseSpec</code> carries a <code>transient</code> block. Multi-branch tree topologies
+(manifolds, looped flowlines) are first-class; the result carries a
+<code>per_branch</code> block of <code>BranchKpis</code> alongside the aggregate top-level
+KPIs.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case</code></td>
+<td>object</td>
+<td>A <a href="../case-spec/"><code>CaseSpec</code></a> JSON dict.</td>
+</tr>
+<tr>
+<td><code>workdir</code></td>
+<td>string, optional</td>
+<td>Where artifacts land. Default <code>./runs/&lt;name&gt;/</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> a <a href="../case-spec/#caseresult-output"><code>CaseResult</code></a> JSON dict.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant L as LLM
+    participant S as MCP server
+    participant R as run_case
+    participant A as OpiBatchAdapter
+    participant O as opi.exe
+
+    L-&gt;&gt;S: tool call run_case(case)
+    S-&gt;&gt;R: validate &amp;rarr; CaseSpec
+    R-&gt;&gt;A: SteadyCase + extra_trend_points
+    A-&gt;&gt;O: opi.exe ... case.genkey
+    O--&gt;&gt;A: .tpl, .ppl, log
+    A--&gt;&gt;R: SteadyResult
+    R--&gt;&gt;S: CaseResult (KPIs + ArrayRefs)
+    S--&gt;&gt;L: JSON</code></pre>
+<p>The runner threads the <code>(pipe, section)</code> pair from every requested
+scalar/trend <code>location</code> into the <code>.genkey</code> so the matching <code>TRENDDATA</code>
+lines are emitted. The defaults (PIPE-1 + last pipe at section 1) are
+preserved.</p>
+<h2 id="run_chain"><code>run_chain</code><a class="headerlink" href="#run_chain" title="Permanent link">&para;</a></h2>
+<p>Run a sequence of cases where each case after the first restarts
+from the previous case's <code>.rsw</code> snapshot. Use this for steady seed
+→ shut-in → cooldown → restart, blowdown → re-pressurise, or any
+multi-stage transient that needs to carry state across.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chain</code></td>
+<td>object</td>
+<td>A <code>ChainSpec</code> JSON dict: <code>{name, cases: [CaseSpec, ...]}</code>. Cases 1+ must carry a <code>transient</code> block.</td>
+</tr>
+<tr>
+<td><code>workdir_root</code></td>
+<td>string, optional</td>
+<td>Default <code>./runs/&lt;chain.name&gt;/</code>. Each case lands in <code>&lt;workdir_root&gt;/&lt;i:02d&gt;-&lt;safe(case.name)&gt;/</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> a <code>ChainResult</code> JSON dict:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>{
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  name, status, workdir, duration_s, chain_end_time_s,
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  cases: [CaseResult, ...],
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  stitched_trends:   { name: ArrayRef },   // [time_s, case_index, &lt;var&gt;]
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  stitched_profiles: { name: ArrayRef }    // [time_s, distance_m, pipe_index, case_index, &lt;var&gt;]
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>}
+</span></code></pre></div>
+<p>The chain runner auto-wires <code>restart_from</code> and <code>start_time_s</code> for
+cases 1+ from the previous case's <code>restart_file</code> and
+<code>end_time_s_absolute</code>. User-set values override. Times in
+<code>TransientStep.time_s</code> and <code>profile_snapshots_s</code> stay 0-based; the
+runner offsets them when emitting the genkey. Stitched CSVs at the
+chain root carry <strong>absolute</strong> simulation time so timelines connect
+cleanly across the chain. The chain also writes <code>lineage.json</code> in each
+case directory and <code>sequence.manifest.json</code> at the chain root, so the
+dashboard can follow the physical restart sequence. The chain stops on
+the first failed case, leaving a partial sequence manifest with the
+failed row included.</p>
+<h2 id="run_profile"><code>run_profile</code><a class="headerlink" href="#run_profile" title="Permanent link">&para;</a></h2>
+<p>Materialise and run a <a href="../profile/">production profile</a> through OLGA —
+one subdir per point under <code>&lt;workdir&gt;/&lt;point-name&gt;/</code> with <code>case.json</code>
++ <code>result.json</code>. Per-point failures are non-fatal: the run continues
+and records the error in that row.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profile</code></td>
+<td>object</td>
+<td>A <code>ProductionProfile</code> JSON dict (same shape as <code>identify_critical_points</code>).</td>
+</tr>
+<tr>
+<td><code>case</code></td>
+<td>object</td>
+<td>Base <a href="../case-spec/"><code>CaseSpec</code></a>; boundary is overwritten per point.</td>
+</tr>
+<tr>
+<td><code>workdir</code></td>
+<td>string, optional</td>
+<td>Root for per-point subdirs. Default <code>runs/&lt;profile-name&gt;/</code>.</td>
+</tr>
+<tr>
+<td><code>only_critical</code></td>
+<td>bool, default false</td>
+<td>Run only the points the built-in screen selects. Requires the <code>mixture_*</code> args.</td>
+</tr>
+<tr>
+<td><code>mixture_density_kg_m3</code></td>
+<td>float, optional</td>
+<td>Required when <code>only_critical=true</code>.</td>
+</tr>
+<tr>
+<td><code>mixture_viscosity_pa_s</code></td>
+<td>float, optional</td>
+<td>Required when <code>only_critical=true</code>.</td>
+</tr>
+<tr>
+<td><code>top_k</code></td>
+<td>int</td>
+<td>Screen cap when <code>only_critical=true</code>.</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>string, optional</td>
+<td>Plausibility-band tag.</td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td>bool, default false</td>
+<td>Override the 30-case hard cap.</td>
+</tr>
+<tr>
+<td><code>write_plots</code></td>
+<td>bool, default true</td>
+<td>Emit four standard PNGs into <code>&lt;workdir&gt;/plots/</code>.</td>
+</tr>
+<tr>
+<td><code>max_workers</code></td>
+<td>int, default 1</td>
+<td>Concurrent <code>opi.exe</code> subprocesses. Raise only after confirming OLGA license headroom.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ profile_name, workdir, n_requested, n_ok, n_failed,
+points: [...], aggregates: { KPI: {min, mean, max, n} } }</code>. Side files:
+<code>profile_result.json</code>, <code>summary.csv</code>, <code>report.md</code>, <code>plots/*.png</code>. See
+<a href="../profile/">Production profiles</a> for the profile JSON shape.</p>
+<h2 id="identify_critical_points"><code>identify_critical_points</code><a class="headerlink" href="#identify_critical_points" title="Permanent link">&para;</a></h2>
+<p>Cheap (no OLGA) screen of a production profile — returns the
+critical-case shortlist with per-point reasons. Three orthogonal
+flags combine and deduplicate: envelope corners (argmin/argmax over
+flow, GMF, water cut), heuristic flags (<code>Usg &lt; Usg_min</code>, <code>Um &lt; 1 m/s</code>,
+estimator <code>ΔP/km</code> outside the service band), and user <code>critical: true</code>
+tags.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profile</code></td>
+<td>object</td>
+<td>A <code>ProductionProfile</code> JSON dict.</td>
+</tr>
+<tr>
+<td><code>case</code></td>
+<td>object</td>
+<td>Base <a href="../case-spec/"><code>CaseSpec</code></a>; only first-pipe <code>inner_diameter_m</code> and network length are used.</td>
+</tr>
+<tr>
+<td><code>mixture_density_kg_m3</code></td>
+<td>float</td>
+<td>Bulk density for the cheap Darcy–Weisbach pre-estimate.</td>
+</tr>
+<tr>
+<td><code>mixture_viscosity_pa_s</code></td>
+<td>float</td>
+<td>Bulk viscosity for the same.</td>
+</tr>
+<tr>
+<td><code>top_k</code></td>
+<td>int</td>
+<td>Cap on shortlist size; <code>0</code> disables.</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>string, optional</td>
+<td>Plausibility-band tag (<code>single_phase_oil</code> / <code>single_phase_gas</code> / <code>multiphase_oil_dom</code> / <code>multiphase_gas_dom</code>); auto-detected from base-case GMF when omitted.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ profile_name, selected: [name, ...], reasons: {name:
+[reason, ...]}, screened_metrics: {name: {Usg_m_s, Usl_m_s, Um_m_s,
+Usg_min_sweep_m_s, estimator_dp_total_pa, estimator_dp_per_km_kpa}},
+top_k_applied }</code>.</p>
+<h2 id="run_wave"><code>run_wave</code><a class="headerlink" href="#run_wave" title="Permanent link">&para;</a></h2>
+<p>Run an explicit list of <code>CaseSpec</code>s under one wave dir — the library
+replacement for hand-written per-study wave wrappers. Writes
+<code>wave.manifest.json</code> before any case starts, then per-case
+<code>case.json</code> + <code>result.json</code> + <code>lineage.json</code>.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wave</code></td>
+<td>object</td>
+<td>A <code>WaveSpec</code>: <code>{name, cases: [{name, case}, ...]}</code> — each entry carries a sub-dir name and the full <code>CaseSpec</code>.</td>
+</tr>
+<tr>
+<td><code>workdir</code></td>
+<td>string</td>
+<td>Wave root dir. Each case lands in <code>&lt;workdir&gt;/&lt;safe(name)&gt;/</code>. Under a canonical <code>runs/&lt;project&gt;/&lt;scope&gt;/&lt;wave&gt;/</code> layout the manifest carries project/scope.</td>
+</tr>
+<tr>
+<td><code>max_workers</code></td>
+<td>int, default 1</td>
+<td>Concurrent <code>opi.exe</code> subprocesses. Raise only after confirming OLGA license headroom.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ wave_name, workdir, n_total, n_ok, n_failed, ...per-case
+rows }</code>. Launch async for 2+ cases and poll with <code>wave_status</code> /
+<code>wave_wait</code> — never re-launch a running wave.</p>
+<h2 id="wave_status"><code>wave_status</code><a class="headerlink" href="#wave_status" title="Permanent link">&para;</a></h2>
+<p>Read the <code>wave.manifest.json</code> written by <code>run_profile</code> / <code>run_chain</code> /
+<code>run_wave</code> and report per-case status plus aggregate counts. Read-only
+— never re-launches OLGA, so it is safe to poll repeatedly while a wave
+is still running.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workdir</code></td>
+<td>string</td>
+<td>Wave root dir (the one holding <code>wave.manifest.json</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ name, kind, workdir, started_at, pid, queued, running,
+done, failed, n_total, n_queued, n_running, n_done, n_failed, all_done
+}</code>, where <code>kind</code> is <code>profile</code> or <code>chain</code>. The <code>queued</code>/<code>running</code>/<code>done</code>/<code>failed</code>
+lists hold per-case snapshots (name, case_dir, status, timestamps,
+top-level KPIs when available, <code>numerics_verdict</code>, first 5
+<code>olga_messages</code>).</p>
+<h2 id="wave_wait"><code>wave_wait</code><a class="headerlink" href="#wave_wait" title="Permanent link">&para;</a></h2>
+<p>Block until a wave makes progress, finishes, or times out — the
+anti-zoning-out long-poll wrapper around <code>wave_status</code>. Safe against an
+in-flight async wave; never signals OLGA. Use it instead of ending a
+turn with "I'll check later".</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workdir</code></td>
+<td>string</td>
+<td>Wave root dir.</td>
+</tr>
+<tr>
+<td><code>until</code></td>
+<td>string, default <code>next-case</code></td>
+<td><code>next-case</code> returns when any case becomes terminal vs. the entry baseline; <code>all-done</code> waits until every planned case is terminal.</td>
+</tr>
+<tr>
+<td><code>timeout_s</code></td>
+<td>float, default 90</td>
+<td>Wall-clock cap. <code>0</code> for a single non-blocking snapshot.</td>
+</tr>
+<tr>
+<td><code>poll_interval_s</code></td>
+<td>float, default 2</td>
+<td>Seconds between manifest reads.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ reason, elapsed_s, new_terminal: [...], status:
+&lt;WaveStatus&gt; }</code>, where <code>reason</code> is <code>progress</code>, <code>all_done</code>, or
+<code>timeout</code>.</p>
+<h2 id="check_numerics"><code>check_numerics</code><a class="headerlink" href="#check_numerics" title="Permanent link">&para;</a></h2>
+<p>Post-hoc numerics-health check on a finished OLGA case dir. Reads the
+<code>.out</code> / <code>.olgalog</code> / <code>.live.log</code> artefacts already on disk and returns
+a <code>NumericsHealth</code> report — does not invoke OLGA. Intended for the
+pilot-then-wave workflow: run one representative case, check the
+verdict + raw context, then expand the wave.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_dir</code></td>
+<td>string</td>
+<td>A case dir produced by <code>run_case</code> / <code>run_profile</code> / <code>run_chain</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ verdict, reasons: [...], n_time_steps,
+n_time_step_cuts, min/max/avg_time_step_s, total_simulated_time_s,
+total_execution_time_s, walltime_per_simsec, time_step_excerpt,
+timing_excerpt, mass_error_excerpts, olga_messages, log_paths }</code>,
+where <code>verdict</code> is <code>ok</code>, <code>warn</code>, <code>fail</code>, or <code>unknown</code>.</p>
+<h2 id="read_array"><code>read_array</code><a class="headerlink" href="#read_array" title="Permanent link">&para;</a></h2>
+<p>Read rows from a CSV side file referenced by an <code>ArrayRef</code>.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>string</td>
+<td><code>ArrayRef.path</code> from a previous <code>run_case</code> result.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>int, default 0</td>
+<td>First row to return (0-indexed; header excluded).</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>int, default 200, max 5000</td>
+<td>How many rows.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ path, columns, n_rows, start, count, rows }</code>.</p>
+<p>The whole CSV is always available on disk; this tool just gives the
+LLM a paged window without forcing it to read the file directly.</p>
+<h2 id="fetch_bathymetry"><code>fetch_bathymetry</code><a class="headerlink" href="#fetch_bathymetry" title="Permanent link">&para;</a></h2>
+<p>Fetch a seabed elevation profile along a polyline of
+(longitude, latitude) waypoints from an open-source bathymetry
+backend. The output chains directly into <code>process_bathymetry</code>.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waypoints</code></td>
+<td>list[object]</td>
+<td><code>{longitude_deg, latitude_deg}</code> in WGS-84 decimal degrees. Min 2 points; a 2-point list is a great-circle route.</td>
+</tr>
+<tr>
+<td><code>spacing_m</code></td>
+<td>float, default 100</td>
+<td>Along-route sample spacing. Endpoints anchored exactly.</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>string, default <code>emodnet+opentopodata</code></td>
+<td>Also <code>emodnet</code>, <code>opentopodata</code>, <code>local-raster</code>.</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>string, default <code>gebco2020</code></td>
+<td><code>opentopodata</code> only (also <code>etopo1</code>, <code>mapzen</code>, <code>aster30m</code>).</td>
+</tr>
+<tr>
+<td><code>raster_path</code></td>
+<td>string</td>
+<td>Required for <code>local-raster</code> (GeoTIFF / NetCDF via rasterio).</td>
+</tr>
+<tr>
+<td><code>rate_limit_s</code></td>
+<td>float, default 1.0</td>
+<td><code>opentopodata</code> only.</td>
+</tr>
+<tr>
+<td><code>timeout_s</code></td>
+<td>float, default 30</td>
+<td><code>opentopodata</code> only.</td>
+</tr>
+<tr>
+<td><code>band</code></td>
+<td>int, default 1</td>
+<td><code>local-raster</code> only.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sign convention:</strong> sea-floor depths come back as <strong>negative</strong>
+elevations (matches GEBCO and the <code>process_bathymetry</code> fixtures);
+on-land points are positive; out-of-bounds / null cells are NaN and
+counted in <code>meta.n_nan</code>.</p>
+<p><strong>Returns</strong> <code>{ process_bathymetry_input: {distance_m, elevation_m},
+meta: {source, requested_spacing_m, n_samples, n_nan, total_length_m,
+min_elevation_m, max_elevation_m, bbox_lon_deg, bbox_lat_deg,
+waypoints} }</code>. Pass <code>process_bathymetry_input</code> straight into
+<code>process_bathymetry</code>.</p>
+<h2 id="process_bathymetry"><code>process_bathymetry</code><a class="headerlink" href="#process_bathymetry" title="Permanent link">&para;</a></h2>
+<p>Turn a raw seabed survey into as-built <code>PipeSpec</code>s ready for <code>run_case</code>.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>distance_m</code></td>
+<td>list[float]</td>
+<td>Strictly increasing horizontal distances [m].</td>
+</tr>
+<tr>
+<td><code>elevation_m</code></td>
+<td>list[float]</td>
+<td>Same length as <code>distance_m</code>.</td>
+</tr>
+<tr>
+<td><code>inner_diameter_m</code></td>
+<td>float, default 0.2032</td>
+<td>8" by default.</td>
+</tr>
+<tr>
+<td><code>wall_thickness_m</code></td>
+<td>float, default 0.012</td>
+<td></td>
+</tr>
+<tr>
+<td><code>roughness_m</code></td>
+<td>float, default 5e-5</td>
+<td></td>
+</tr>
+<tr>
+<td><code>u_value_W_m2K</code></td>
+<td>float, default 2.5</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ambient_temperature_C</code></td>
+<td>float, default 4.0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>smoothing_window_m</code></td>
+<td>float, default 100</td>
+<td>Rolling-mean window.</td>
+</tr>
+<tr>
+<td><code>segment_target_length_m</code></td>
+<td>float, default 200</td>
+<td>Resample target spacing.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ pipes, n_segments, total_length_m, max_inclination_deg,
+min_elevation_m, max_elevation_m, smoothed_preview, as_built_preview }</code>.
+Previews are the first 5 (distance, elevation) pairs.</p>
+<p>The LLM is responsible for <em>supplying</em> the raw bathymetry. A worked
+example of synthesising one (long sine + short-scale random hills /
+troughs) and feeding it through this tool lives in
+<code>scripts/synthetic_tieback.py</code>.</p>
+<p>To form a tieback with a riser, append a vertical <code>PipeSpec</code>
+(<code>inclination_deg=90</code>) to the returned <code>pipes</code> before calling
+<code>run_case</code>.</p>
+<h2 id="estimate_pressure_drop"><code>estimate_pressure_drop</code><a class="headerlink" href="#estimate_pressure_drop" title="Permanent link">&para;</a></h2>
+<p>Per-branch single-phase Darcy–Weisbach pressure-drop estimate for
+the same <code>CaseSpec</code> payload sent to <code>run_case</code>. Use it as a sanity
+bound on the OLGA <code>total_pressure_drop_pa</code> KPI.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case</code></td>
+<td>object</td>
+<td>A <a href="../case-spec/"><code>CaseSpec</code></a> JSON dict.</td>
+</tr>
+<tr>
+<td><code>mixture_density_kg_m3</code></td>
+<td>float, &gt; 0</td>
+<td>Bulk density. Light oil ≈ 800, water ≈ 1000, gas ≈ 50–100.</td>
+</tr>
+<tr>
+<td><code>mixture_viscosity_pa_s</code></td>
+<td>float, &gt; 0</td>
+<td>Bulk dynamic viscosity. Oil/water ≈ 1e-3, gas ≈ 1.5e-5.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ dp_friction_pa, dp_hydrostatic_pa, dp_total_pa,
+per_segment: [...], per_branch: { name: BranchEstimate }, assumptions: {...} }</code>.
+Each <code>BranchEstimate</code> carries <code>dp_friction_pa</code>, <code>dp_hydrostatic_pa</code>,
+<code>dp_total_pa</code>, <code>inlet_mass_flow_kg_s</code> (sum of MASSFLOW sources on
+that branch, signed), <code>skipped_sources</code> (PRESSUREDRIVEN /
+INFLOWRELATION names that the estimator can't evaluate), and the
+per-segment breakdown.</p>
+<p><strong>Method</strong></p>
+<ul>
+<li>Friction factor: Swamee–Jain for Re ≥ 4000, <code>64/Re</code> for Re &lt; 2300,
+  linear blend across the transition.</li>
+<li>Per-segment friction ΔP: $f \cdot (L/D) \cdot \tfrac{1}{2} \rho v^2$.</li>
+<li>Per-segment hydrostatic head: $\rho \cdot g \cdot L \cdot \sin(\theta)$.</li>
+<li>Single-phase, incompressible — mass flow held constant per branch,
+  density and viscosity held constant along the line.</li>
+<li>In-line negative MASSFLOW sources reduce the local mass flow on
+  downstream segments of the same branch.</li>
+<li>Junction pressure-balance is <strong>not</strong> attempted — each branch is
+  integrated from its own MASSFLOW sources only. Trunk branches
+  downstream of a junction therefore report zero inlet flow in this
+  estimator (OLGA does the actual mixing). Top-level <code>dp_total_pa</code>
+  reports the <strong>largest</strong> branch ΔP.</li>
+<li>Fittings, bends, acceleration losses are ignored.</li>
+</ul>
+<p><strong>Not</strong> a replacement for OLGA. Two-phase or compressible behaviour
+can move the true ΔP by a factor of a few. Flag the OLGA result if it
+differs from <code>dp_total_pa</code> by more than ~3×, or sits on the wrong side
+of the hydrostatic component when there is significant elevation
+change.</p>
+<h2 id="validate_network"><code>validate_network</code><a class="headerlink" href="#validate_network" title="Permanent link">&para;</a></h2>
+<p>Cheap (no OLGA) validation of a <code>CaseSpec.network</code> block. Runs every
+NetworkSpec / BranchSpec / NodeSpec / ConnectionSpec / source
+validator and returns a structured ok/error report.</p>
+<p>Use this <strong>before</strong> <code>run_case</code> while drafting a multi-branch topology
+— catches mis-typed locations, dangling endpoints, duplicated names,
+cyclic graphs, etc., in milliseconds rather than after a full OLGA run.</p>
+<p><strong>Args</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case</code></td>
+<td>object</td>
+<td>The same <a href="../case-spec/"><code>CaseSpec</code></a> JSON dict sent to <code>run_case</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns</strong> <code>{ ok: bool, errors: [str, ...], summary: { n_branches,
+n_pipes, n_nodes, n_connections, n_sources, branch_names,
+source_kinds, total_length_m } }</code>. When <code>ok</code> is <code>false</code>, <code>summary</code>
+is omitted and <code>errors[0]</code> carries the validation message.</p>
+<h2 id="scope_open-scope_close-scope_status"><code>scope_open</code> / <code>scope_close</code> / <code>scope_status</code><a class="headerlink" href="#scope_open-scope_close-scope_status" title="Permanent link">&para;</a></h2>
+<p>Manage a study scope under <code>runs/&lt;project&gt;/&lt;scope&gt;/</code>. These wrap the
+<code>fabot.workspace</code> scope helpers and keep <code>scope.json</code> (and a
+<code>project.json</code> when absent) in sync.</p>
+<p><code>scope_open</code> atomically writes <code>scope.json</code> and creates <code>project.json</code>
+if absent. Idempotent for an already-open scope; refuses to reopen a
+closed/aborted scope unless <code>reopen=true</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project</code></td>
+<td>string</td>
+<td>Required.</td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td>string</td>
+<td>Required.</td>
+</tr>
+<tr>
+<td><code>recipe</code></td>
+<td>string, optional</td>
+<td>Recipe letter (A–K).</td>
+</tr>
+<tr>
+<td><code>goal</code></td>
+<td>string, optional</td>
+<td>One-line study goal.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>string, optional</td>
+<td>Project description (applied only when <code>project.json</code> is freshly created).</td>
+</tr>
+<tr>
+<td><code>reopen</code></td>
+<td>bool, default false</td>
+<td>Allow reopening a closed/aborted scope.</td>
+</tr>
+<tr>
+<td><code>runs_root</code></td>
+<td>string, optional</td>
+<td>Defaults to <code>runs/</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>scope_close</code> stamps <code>closed_at</code> and an optional <code>summary</code> into
+<code>scope.json</code>. <code>outcome</code> is <code>closed</code> (default) or <code>aborted</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project</code>, <code>scope</code></td>
+<td>string</td>
+<td>Required.</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>string, optional</td>
+<td>Closing summary.</td>
+</tr>
+<tr>
+<td><code>outcome</code></td>
+<td>string, default <code>closed</code></td>
+<td><code>closed</code> or <code>aborted</code>.</td>
+</tr>
+<tr>
+<td><code>runs_root</code></td>
+<td>string, optional</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><code>scope_status</code> reads the <code>ScopeManifest</code> at
+<code>runs/&lt;project&gt;/&lt;scope&gt;/scope.json</code> and raises if none exists.</p>
+<p>All three return the <code>ScopeManifest</code> as a dict.</p>
+<h2 id="what-the-server-does-not-do">What the server does NOT do<a class="headerlink" href="#what-the-server-does-not-do" title="Permanent link">&para;</a></h2>
+<ul>
+<li>No case templates / factories / parameter sweeps.</li>
+<li>No central database or case template store. Persistence is the local
+  OLGA artifact tree: <code>case.json</code>, <code>result.json</code>, CSV side files,
+  wave / sequence manifests, and lineage sidecars under <code>workdir</code>.
+  If you want a study-of-record, the LLM should keep its own log of
+  the <code>case</code> payloads and <code>result.workdir</code> paths.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
