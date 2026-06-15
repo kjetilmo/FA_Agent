@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OLGA / runtime artefacts
+*.tpl
+*.ppl
+*.simOut
+BatchExecutionSummary.txt*
+runs/
+*.log
+
+# Keep synthetic test fixtures (parser unit tests depend on these)
+!tests/data/*.tpl
+!tests/data/*.ppl
+
+# Generated docs site (rebuild with `mkdocs build`)
+site/
+
+# Scratch
+tmp/

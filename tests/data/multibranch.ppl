@@ -1,0 +1,36 @@
+'OLGA 2025.1.2'
+'PROJECT'
+'fabot'
+'TITLE'
+'MultiBranchPpl'
+'AUTHOR'
+'fabot'
+'DATE'
+'2026-05-05'
+BRANCH
+'A'
+2
+0.0 100.0 200.0
+0.0 0.0 0.0
+BRANCH
+'B'
+2
+0.0 100.0 200.0
+0.0 0.0 0.0
+CATALOG
+4
+PT 'SECTION:' 'BRANCH:' 'A' '(PA)' 'Pressure'
+TM 'SECTION:' 'BRANCH:' 'A' '(C)' 'Fluid temperature'
+PT 'SECTION:' 'BRANCH:' 'B' '(PA)' 'Pressure'
+TM 'SECTION:' 'BRANCH:' 'B' '(C)' 'Fluid temperature'
+TIME SERIES  ' (S) '
+0.0
+1.0e7 9.5e6
+60.0 55.0
+9.0e6 8.5e6
+50.0 45.0
+10.0
+1.1e7 9.6e6
+58.0 53.0
+9.1e6 8.6e6
+49.0 44.0

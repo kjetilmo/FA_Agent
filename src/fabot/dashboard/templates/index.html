@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="panel">
+  <h2>In flight</h2>
+  <div id="running-panel" class="proc-pane"
+       hx-get="/running"
+       hx-trigger="every 2s [document.visibilityState === 'visible']"
+       hx-swap="innerHTML">
+    {% include "_running_table.html" %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Studies</h2>
+  {% include "_tree.html" %}
+</section>
+
+<section class="panel">
+  <h2>Live OLGA processes</h2>
+  <div id="processes-panel" class="proc-pane"
+       hx-get="/processes"
+       hx-trigger="every 3s [document.visibilityState === 'visible']"
+       hx-swap="innerHTML">
+    {% include "_processes_table.html" %}
+  </div>
+</section>
+
+<script>
+(function () {
+  var storageKey = "fabot.simulations.tree:" + {{ runs_root | tojson }};
+  var memoryState = {};
+  var applying = false;
+
+  function readState() {
+    try {
+      var raw = window.sessionStorage.getItem(storageKey);
+      if (!raw) { return memoryState; }
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : memoryState;
+    } catch (e) {
+      return memoryState;
+    }
+  }
+
+  function writeState(state) {
+    memoryState = state;
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(state));
+    } catch (e) {
+      /* sessionStorage may be unavailable; memoryState still works. */
+    }
+  }
+
+  function treePanel() {
+    return document.getElementById("tree-panel");
+  }
+
+  function treeDetails(panel) {
+    if (!panel) { return []; }
+    return Array.prototype.slice.call(panel.querySelectorAll("details[data-tree-key]"));
+  }
+
+  function saveTreeState() {
+    if (applying) { return; }
+    var panel = treePanel();
+    if (!panel) { return; }
+    var state = readState();
+    treeDetails(panel).forEach(function (details) {
+      state[details.getAttribute("data-tree-key")] = details.open;
+    });
+    writeState(state);
+  }
+
+  function applyTreeState() {
+    var panel = treePanel();
+    if (!panel) { return; }
+    var state = readState();
+    applying = true;
+    treeDetails(panel).forEach(function (details) {
+      var key = details.getAttribute("data-tree-key");
+      if (Object.prototype.hasOwnProperty.call(state, key)) {
+        details.open = Boolean(state[key]);
+      }
+    });
+    applying = false;
+  }
+
+  document.addEventListener("toggle", function (event) {
+    if (event.target && event.target.matches && event.target.matches("#tree-panel details[data-tree-key]")) {
+      saveTreeState();
+    }
+  }, true);
+
+  document.addEventListener("htmx:beforeSwap", function (event) {
+    if (event.detail && event.detail.target && event.detail.target.id === "tree-panel") {
+      saveTreeState();
+    }
+  });
+
+  document.addEventListener("htmx:afterSwap", function (event) {
+    if (event.detail && event.detail.target && event.detail.target.id === "tree-panel") {
+      applyTreeState();
+    }
+  });
+
+  applyTreeState();
+})();
+</script>
+
+{% endblock %}

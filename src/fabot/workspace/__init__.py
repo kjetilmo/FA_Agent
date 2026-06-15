@@ -1,0 +1,126 @@
+"""Workspace layout — canonical ``runs/<project>/<scope>/<wave>/<case>/``.
+
+Provides the manifests (``project.json``, ``scope.json``) and the
+:class:`WorkspaceLayout` validator that resolves any case directory to
+its ``(project, scope, wave, case)`` tuple. The dashboard tree, the
+runners, and the agent workflow all consume this single source of truth
+instead of hand-parsing folder paths.
+"""
+
+from fabot.workspace.layout import (
+    LAYOUT_DEPTH,
+    PROJECT_MANIFEST_FILENAME,
+    SCOPE_MANIFEST_FILENAME,
+    SCRATCH_PROJECT,
+    LayoutError,
+    ProjectManifest,
+    ScopeManifest,
+    ScopeStatus,
+    WorkspaceLayout,
+    read_project_manifest,
+    read_scope_manifest,
+    try_resolve_layout,
+    try_resolve_wave_context,
+    write_project_manifest,
+    write_scope_manifest,
+)
+from fabot.workspace.case_files import (
+    AmbiguousCaseFilesError,
+    case_json_path,
+    find_case_json,
+    find_lineage_json,
+    find_result_json,
+    is_legacy_case_dir,
+    lineage_json_path,
+    result_json_path,
+)
+from fabot.workspace.scope import (
+    ScopeStateError,
+    close_scope,
+    open_scope,
+    scope_status,
+)
+from fabot.workspace.relevance import (
+    HIDDEN_RELEVANCE_STATES,
+    RELEVANCE_FILENAME,
+    RelevanceAudit,
+    RelevanceAuditIssue,
+    RelevanceRecord,
+    RelevanceState,
+    audit_relevance,
+    default_relevance,
+    is_hidden_state,
+    read_relevance,
+    relevance_path_for_key,
+    split_relevance_key,
+    update_relevance,
+    write_relevance,
+)
+from fabot.workspace.lessons import (
+    LESSONS_FILENAME,
+    LessonFocus,
+    LessonSnippet,
+    LessonsDocument,
+    LessonsIndex,
+    scan_lessons,
+)
+from fabot.workspace.uid import (
+    UID_LENGTH,
+    UID_RE,
+    is_valid_uid,
+    mint_case_uid,
+)
+
+__all__ = [
+    "LAYOUT_DEPTH",
+    "PROJECT_MANIFEST_FILENAME",
+    "SCOPE_MANIFEST_FILENAME",
+    "SCRATCH_PROJECT",
+    "UID_LENGTH",
+    "UID_RE",
+    "AmbiguousCaseFilesError",
+    "LayoutError",
+    "LESSONS_FILENAME",
+    "LessonFocus",
+    "LessonSnippet",
+    "LessonsDocument",
+    "LessonsIndex",
+    "ProjectManifest",
+    "HIDDEN_RELEVANCE_STATES",
+    "RELEVANCE_FILENAME",
+    "RelevanceAudit",
+    "RelevanceAuditIssue",
+    "RelevanceRecord",
+    "RelevanceState",
+    "ScopeManifest",
+    "ScopeStateError",
+    "ScopeStatus",
+    "WorkspaceLayout",
+    "case_json_path",
+    "close_scope",
+    "audit_relevance",
+    "default_relevance",
+    "find_case_json",
+    "find_lineage_json",
+    "find_result_json",
+    "is_legacy_case_dir",
+    "is_hidden_state",
+    "is_valid_uid",
+    "lineage_json_path",
+    "mint_case_uid",
+    "open_scope",
+    "read_project_manifest",
+    "read_relevance",
+    "read_scope_manifest",
+    "relevance_path_for_key",
+    "result_json_path",
+    "scope_status",
+    "scan_lessons",
+    "split_relevance_key",
+    "try_resolve_layout",
+    "try_resolve_wave_context",
+    "update_relevance",
+    "write_relevance",
+    "write_project_manifest",
+    "write_scope_manifest",
+]

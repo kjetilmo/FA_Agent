@@ -1,0 +1,1773 @@
+{% extends "base.html" %}
+{% set advanced_results = explorer_scope == "project" %}
+{% block title %}{% if advanced_results %}Results{% else %}Output inspector{% endif %} — {% if advanced_results %}{{ project }}{% else %}{{ name }}{% endif %} — FA Bot dashboard{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@10.2.0/public/assets/styles/choices.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/choices.js@10.2.0/public/assets/scripts/choices.min.js" charset="utf-8"></script>
+<style>
+  .lineage-tree {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    max-height: 260px;
+    overflow: auto;
+    padding: 0.6rem;
+    background: #f8fafc;
+  }
+  .lineage-node {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) auto;
+    gap: 0.35rem 0.75rem;
+    align-items: center;
+    width: calc(100% - var(--indent, 0px));
+    margin: 0.25rem 0 0.25rem var(--indent, 0px);
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #111827;
+    padding: 0.45rem 0.55rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .lineage-node:hover { border-color: #93c5fd; }
+  .lineage-node.selected {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 1px #2563eb inset;
+  }
+  .lineage-node.seed { background: #eff6ff; }
+  .lineage-node.warn { border-color: #f59e0b; }
+  .lineage-node-title { font-weight: 600; overflow-wrap: anywhere; }
+  .lineage-node-meta { color: #64748b; font-size: 0.78rem; }
+  .lineage-node-badges { display: flex; gap: 0.25rem; flex-wrap: wrap; justify-content: flex-end; }
+  .lineage-badge {
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    color: #475569;
+    font-size: 0.72rem;
+    padding: 0.05rem 0.35rem;
+    white-space: nowrap;
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<nav class="crumbs">
+  {% if explorer_scope == "project" %}
+    <a href="/results">← results</a> ·
+    <a href="{{ case_detail_href }}">seed case</a>
+  {% else %}
+    <a href="/">← all cases</a> ·
+    <a href="{{ case_detail_href }}">← case detail</a>
+  {% endif %}
+</nav>
+<h1>{% if advanced_results %}Results explorer{% else %}Output inspector{% endif %} · {% if advanced_results %}<code>{{ project }}</code>{% else %}<code>{{ name }}</code>{% endif %}</h1>
+
+{% if not has_tpl and not has_ppl %}
+<section class="panel">
+  <p class="error">No <code>.tpl</code> or <code>.ppl</code> output files found in
+    <code>{{ workdir }}</code>. The case may still be running, or it may have
+    failed before producing results.</p>
+</section>
+{% else %}
+
+<section class="panel explorer">
+  <div class="explorer-sidebar">
+    {% if advanced_results %}
+    <div class="explorer-section">
+      <label class="explorer-label">View</label>
+      <select id="result-view-select" class="explorer-input">
+        {% if has_tpl %}<option value="tpl:trace">trends</option>{% endif %}
+        {% if has_ppl %}<option value="ppl:trace">point traces</option>{% endif %}
+        {% if has_ppl %}<option value="ppl:system-profile">system profiles</option>{% endif %}
+      </select>
+      <select id="file-select" hidden>
+        {% if has_tpl %}<option value="tpl">tpl</option>{% endif %}
+        {% if has_ppl %}<option value="ppl">ppl</option>{% endif %}
+      </select>
+      <select id="kind-select" hidden>
+        <option value="trace">trace</option>
+        <option value="profile">profile</option>
+        <option value="system-profile">system-profile</option>
+      </select>
+      <div id="ppl-view-block" style="display:none;"></div>
+    </div>
+    {% else %}
+    <div class="explorer-section">
+      <label class="explorer-label">File</label>
+      <select id="file-select" class="explorer-input">
+        {% if has_tpl %}<option value="tpl">trends · {{ tpl_name }}</option>{% endif %}
+        {% if has_ppl %}<option value="ppl">profiles · {{ ppl_name }}</option>{% endif %}
+      </select>
+    </div>
+
+    <div class="explorer-section" id="ppl-view-block" style="display:none;">
+      <label class="explorer-label">View</label>
+      <select id="kind-select" class="explorer-input">
+        <option value="profile">profile (vs distance)</option>
+        <option value="trace">trace (vs time)</option>
+        {% if advanced_results %}<option value="system-profile">system profile (topology)</option>{% endif %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="explorer-section" id="time-block" style="display:none;">
+      <label class="explorer-label">Snapshot time
+        <span class="explorer-hint" id="time-value">—</span>
+      </label>
+      <input type="range" id="time-slider" min="0" max="0" step="1" value="0" class="explorer-input"/>
+    </div>
+
+    <div class="explorer-section" id="point-block" style="display:none;">
+      <label class="explorer-label">Section index
+        <span class="explorer-hint" id="point-value">—</span>
+      </label>
+      <input type="range" id="point-slider" min="0" max="0" step="1" value="0" class="explorer-input"/>
+    </div>
+
+    <div class="explorer-section">
+      <label class="explorer-label">Y scale</label>
+      <label class="explorer-toggle-row">
+        <input type="checkbox" id="y-scale-static" checked/>
+        <span>static</span>
+      </label>
+    </div>
+
+    <div class="explorer-section" id="group-block" style="display:none;"{% if not advanced_results %} hidden{% endif %}>
+      <label class="explorer-label" for="group-choices">
+        Groups
+        <span class="explorer-hint" id="group-count">current project</span>
+      </label>
+      <select id="group-choices" class="explorer-input" multiple size="4"></select>
+      <div class="explorer-actions">
+        <button type="button" class="ghost" id="select-current-group">current</button>
+        <button type="button" class="ghost" id="select-lineage">lineage</button>
+        <button type="button" class="ghost" id="select-all-groups">all groups</button>
+        <button type="button" class="ghost" id="open-selected-group">open</button>
+      </div>
+    </div>
+
+    <div class="explorer-section" id="case-block" style="display:none;"{% if not advanced_results %} hidden{% endif %}>
+      <label class="explorer-label" for="case-choices">
+        Cases
+        <span class="explorer-hint" id="case-count">selected groups</span>
+      </label>
+      <select id="case-choices" class="explorer-input" multiple size="4"></select>
+      <div class="explorer-actions">
+        <button type="button" class="ghost" id="select-current-case">current</button>
+        <button type="button" class="ghost" id="select-all-cases">all in scope</button>
+      </div>
+    </div>
+
+    <div class="explorer-section" id="case-color-block" style="display:none;">
+      <label class="explorer-label">
+        Trace colours
+        <span class="explorer-hint" id="case-color-count">auto</span>
+      </label>
+      <div id="case-color-list" class="case-color-list"></div>
+      <div class="explorer-actions">
+        <button type="button" class="ghost" id="reset-case-colors">reset auto</button>
+      </div>
+    </div>
+
+    <div class="explorer-section">
+      <label class="explorer-label" for="var-choices">
+        Variables
+        <span class="explorer-hint" id="selected-count">0 selected</span>
+      </label>
+      <select id="var-choices" multiple></select>
+      <div class="explorer-actions">
+        <button type="button" class="ghost" id="select-all">select all</button>
+        <button type="button" class="ghost" id="clear-all">clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="explorer-main">
+    {% if advanced_results %}
+    <div class="explorer-section" id="lineage-graph-block">
+      <label class="explorer-label">
+        Lineage tree
+        <span class="explorer-hint" id="lineage-count">loading…</span>
+      </label>
+      <div id="lineage-graph" class="lineage-tree"></div>
+    </div>
+    {% endif %}
+    <div class="explorer-toolbar">
+      <button type="button" id="copy-tsv">copy TSV</button>
+      <button type="button" id="copy-csv">copy CSV</button>
+      <button type="button" id="copy-json" class="ghost">copy JSON</button>
+      <span class="explorer-hint" id="status"></span>
+    </div>
+    <div id="plot" class="explorer-plot"></div>
+    <p class="explorer-hint" id="axis-legend"></p>
+  </div>
+</section>
+
+<script>
+(function () {
+  var slug = {{ slug | tojson }};
+  var name = {{ name | tojson }};
+  var explorerScope = {{ explorer_scope | tojson }};
+  var advancedResults = explorerScope === "project";
+  var projectName = {{ project | tojson }};
+  var seedKey = {{ seed_key | tojson }};
+  var graphBase = {{ graph_base | tojson }};
+  var base = "/cases/" + (slug ? slug + "/" : "") + name + "/explorer";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var resultViewSelect = $("result-view-select");
+  var fileSelect = $("file-select");
+  var pplBlock = $("ppl-view-block");
+  var kindSelect = $("kind-select");
+  var timeBlock = $("time-block");
+  var pointBlock = $("point-block");
+  var groupBlock = $("group-block");
+  var caseBlock = $("case-block");
+  var timeSlider = $("time-slider");
+  var pointSlider = $("point-slider");
+  var timeValue = $("time-value");
+  var pointValue = $("point-value");
+  var groupSelectEl = $("group-choices");
+  var groupCount = $("group-count");
+  var caseSelectEl = $("case-choices");
+  var caseCount = $("case-count");
+  var caseColorBlock = $("case-color-block");
+  var caseColorList = $("case-color-list");
+  var caseColorCount = $("case-color-count");
+  var resetCaseColorsBtn = $("reset-case-colors");
+  var varSelectEl = $("var-choices");
+  var selectedCount = $("selected-count");
+  var yScaleStaticEl = $("y-scale-static");
+  var statusEl = $("status");
+  var axisLegend = $("axis-legend");
+  var lineageGraphEl = $("lineage-graph");
+  var lineageCount = $("lineage-count");
+
+  // Per-dimension unit registry. Each entry has:
+  //   base:    the SI unit the OLGA payload arrives in
+  //   options: [{ value, label, factorFromBase }]   (factor multiplied with SI value)
+  //   match:   list of incoming unit strings (lower-cased) that map into this dimension
+  //   inFactorToBase: function(unitStr) → factor that converts an incoming value
+  //                   in `unitStr` into the dimension's base SI unit.
+  var DIMENSIONS = {
+    time: {
+      base: "s",
+      options: [
+        { value: "s",   label: "s",   factorFromBase: 1 },
+        { value: "min", label: "min", factorFromBase: 1 / 60 },
+        { value: "h",   label: "h",   factorFromBase: 1 / 3600 },
+      ],
+      match: ["s", "sec", "second", "seconds"],
+      inFactorToBase: function () { return 1; },
+    },
+    pressure: {
+      base: "Pa",
+      options: [
+        { value: "Pa",   label: "Pa",   factorFromBase: 1 },
+        { value: "kPa",  label: "kPa",  factorFromBase: 1e-3 },
+        { value: "bara", label: "bara", factorFromBase: 1e-5 },
+      ],
+      match: ["pa", "kpa", "mpa", "bar", "bara"],
+      inFactorToBase: function (u) {
+        u = String(u || "").toLowerCase();
+        if (u === "pa") { return 1; }
+        if (u === "kpa") { return 1e3; }
+        if (u === "mpa") { return 1e6; }
+        if (u === "bar" || u === "bara") { return 1e5; }
+        return 1;
+      },
+    },
+    temperature: {
+      base: "C",
+      options: [{ value: "C", label: "°C", factorFromBase: 1 }],
+      match: ["c", "°c", "degc"],
+      inFactorToBase: function () { return 1; },
+    },
+    holdup: {
+      base: "-",
+      options: [{ value: "-", label: "—", factorFromBase: 1 }],
+      match: ["-", ""],   // dimensionless
+      inFactorToBase: function () { return 1; },
+    },
+    distance: {
+      base: "m",
+      options: [{ value: "m", label: "m", factorFromBase: 1 }],
+      match: ["m"],
+      inFactorToBase: function () { return 1; },
+    },
+    "mass-flow": {
+      base: "kg/s",
+      options: [{ value: "kg/s", label: "kg/s", factorFromBase: 1 }],
+      match: ["kg/s"],
+      inFactorToBase: function () { return 1; },
+    },
+    "vol-flow": {
+      base: "m3/s",
+      options: [{ value: "m3/s", label: "m³/s", factorFromBase: 1 }],
+      match: ["m3/s", "m^3/s", "m³/s"],
+      inFactorToBase: function () { return 1; },
+    },
+  };
+
+  // Currently-selected display unit per dimension. Persists across refreshes.
+  var unitChoice = {};
+  Object.keys(DIMENSIONS).forEach(function (k) { unitChoice[k] = DIMENSIONS[k].base; });
+
+  // Map an incoming unit string → dimension key, or null if unrecognised.
+  function dimensionFor(unit) {
+    var u = String(unit || "").toLowerCase().trim();
+    var keys = Object.keys(DIMENSIONS);
+    for (var i = 0; i < keys.length; i++) {
+      var d = DIMENSIONS[keys[i]];
+      if (d.match.indexOf(u) !== -1) { return keys[i]; }
+    }
+    return null;
+  }
+
+  // Convert an array from `incomingUnit` to the user-selected display unit
+  // for that dimension; returns { values, unitLabel, dimension } where
+  // `values` may be the original array reference if no scaling was needed.
+  function convertSeries(values, incomingUnit) {
+    var dim = dimensionFor(incomingUnit);
+    if (!dim) { return { values: values, unitLabel: incomingUnit || "", dimension: null }; }
+    var spec = DIMENSIONS[dim];
+    var picked = unitChoice[dim] || spec.base;
+    var opt = spec.options.filter(function (o) { return o.value === picked; })[0]
+              || spec.options[0];
+    var factor = spec.inFactorToBase(incomingUnit) * opt.factorFromBase;
+    var out = (factor === 1) ? values : scaleArray(values, factor);
+    return { values: out, unitLabel: opt.label, dimension: dim };
+  }
+
+  function scaleArray(arr, factor) {
+    if (!arr) { return arr; }
+    var out = new Array(arr.length);
+    for (var i = 0; i < arr.length; i++) {
+      var v = arr[i];
+      out[i] = (v === null || v === undefined || (typeof v === "number" && v !== v))
+        ? v : v * factor;
+    }
+    return out;
+  }
+
+  // Tracks the dimensions currently rendered, so the axis-legend can be
+  // rebuilt cheaply on refresh.
+  var lastAxes = [];   // [{ axisLabel, unitLabel, dimension, color }, ...]
+
+  // Choices instance for the variable picker (rebuilt per file/view).
+  var varChoices = new Choices(varSelectEl, {
+    removeItemButton: true,
+    placeholder: true,
+    placeholderValue: "pick variables to plot…",
+    searchPlaceholderValue: "filter variables…",
+    shouldSort: false,
+    itemSelectText: "",
+    noResultsText: "no matching variables",
+    noChoicesText: "no variables loaded",
+  });
+  varSelectEl.addEventListener("change", function () {
+    var sel = getSelection();
+    sel.clear();
+    varChoices.getValue(true).forEach(function (v) {
+      var parsed = selectionValue(v);
+      if (parsed !== null) { sel.add(parsed); }
+    });
+    updateSelectedCount();
+    refresh();
+  });
+
+  if (resetCaseColorsBtn) {
+    resetCaseColorsBtn.addEventListener("click", function () {
+      manualTraceColors = {};
+      refresh();
+    });
+  }
+
+  // Cache: { tpl: catalog, ppl: catalog }
+  var catalogs = {};
+  var groupPayloads = {};
+  var lineagePayload = null;
+  var graphPayload = null;
+  var graphSelectionApplied = false;
+  var sequenceTimeline = null;
+  var plotGroups = [];
+  var plotCases = [];
+  var currentKey = seedKey || ((slug ? slug + "/" : "") + name);
+  var currentGroup = null;
+  var comparableCases = null;
+  var selectedGroups = new Set();
+  var selectedCases = new Set([currentKey]);
+  // Per-file/view selections: { tpl: Set<index>, "ppl:profile": Set, "ppl:trace": Set }
+  var selections = {};
+  // Last fetched traces (for the copy buttons).
+  var lastTraces = [];
+  // Plotly axis colours for hint text.
+  var AXIS_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd"];
+  var TRACE_COLORS = [
+    "#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf",
+    "#8c564b", "#e377c2", "#bcbd22", "#393b79", "#637939", "#8c6d31",
+    "#843c39", "#7b4173", "#3182bd", "#e6550d", "#31a354", "#756bb1",
+    "#636363", "#9ecae1", "#fdae6b", "#a1d99b", "#bcbddc", "#969696",
+  ];
+  var BRANCH_DASHES = ["solid", "dot", "dash", "longdash", "dashdot", "longdashdot"];
+  var manualTraceColors = {};
+  var assignedTraceColors = {};
+  var activeColorTraces = [];
+  var lastBranchLegend = [];
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg || "";
+    statusEl.className = isError ? "explorer-hint error" : "explorer-hint";
+  }
+
+  function escapeHtml(value) {
+    return String(value || "").replace(/[&<>"']/g, function (char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+  function paletteIndex(key, size) {
+    key = String(key || "unknown");
+    var hash = 0;
+    for (var index = 0; index < key.length; index++) {
+      hash = ((hash << 5) - hash) + key.charCodeAt(index);
+      hash |= 0;
+    }
+    return Math.abs(hash) % size;
+  }
+
+  function traceColor(record) {
+    var key = traceColorKey(record);
+    return manualTraceColors[key] || assignedTraceColors[key] || fallbackTraceColor(key);
+  }
+
+  function fallbackTraceColor(traceKey) {
+    var index = paletteIndex(traceKey, TRACE_COLORS.length);
+    return generatedTraceColor(index);
+  }
+
+  function generatedTraceColor(index) {
+    if (index < TRACE_COLORS.length) { return TRACE_COLORS[index]; }
+    var hue = (index * 137.508) % 360;
+    return hslToHex(hue, 68, 43);
+  }
+
+  function hslToHex(h, s, l) {
+    s /= 100;
+    l /= 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    var m = l - c / 2;
+    var r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    function channel(v) {
+      return Math.round((v + m) * 255).toString(16).padStart(2, "0");
+    }
+    return "#" + channel(r) + channel(g) + channel(b);
+  }
+
+  function traceColorKey(record) {
+    if (typeof record === "string") { return record; }
+    record = record || {};
+    var caseKey = record.case_key || currentKey || "current";
+    var variableKey = (record.var_index !== undefined && record.var_index !== null)
+      ? "var:" + record.var_index
+      : "name:" + (record.variable || record.name || "value");
+    var locationKey = record.path_name || record.location || record.branch || "";
+    return [caseKey, variableKey, locationKey].filter(Boolean).join("|");
+  }
+
+  function traceColorLabel(record) {
+    var measurement = traceDisplayName(record);
+    var caseLabel = record.case_label || record.case_name || currentKey || "";
+    if (!caseLabel || measurement.indexOf(caseLabel + " · ") === 0) {
+      return measurement;
+    }
+    return caseLabel + " · " + measurement;
+  }
+
+  function orderedColorTraces(results) {
+    var seen = {};
+    var out = [];
+    results.forEach(function (record) {
+      var key = traceColorKey(record);
+      if (seen[key]) { return; }
+      seen[key] = true;
+      out.push({ key: key, label: traceColorLabel(record) });
+    });
+    return out;
+  }
+
+  function assignTraceColors(results) {
+    activeColorTraces = orderedColorTraces(results);
+    assignedTraceColors = {};
+    activeColorTraces.forEach(function (entry, index) {
+      assignedTraceColors[entry.key] = generatedTraceColor(index);
+    });
+    renderCaseColorControls();
+  }
+
+  function renderCaseColorControls() {
+    if (!caseColorBlock || !caseColorList || !caseColorCount) { return; }
+    caseColorList.innerHTML = "";
+    if (!activeColorTraces.length) {
+      caseColorBlock.style.display = "none";
+      caseColorCount.textContent = "auto";
+      return;
+    }
+    caseColorBlock.style.display = "";
+    caseColorCount.textContent = activeColorTraces.length + " trace(s)";
+    activeColorTraces.forEach(function (entry) {
+      var row = document.createElement("label");
+      row.className = "case-color-row";
+      var input = document.createElement("input");
+      input.type = "color";
+      input.value = normalizeHexColor(traceColor(entry.key));
+      input.dataset.traceKey = entry.key;
+      var nameEl = document.createElement("span");
+      nameEl.textContent = entry.label;
+      row.appendChild(input);
+      row.appendChild(nameEl);
+      caseColorList.appendChild(row);
+      input.addEventListener("change", function () {
+        manualTraceColors[entry.key] = input.value;
+        refresh();
+      });
+    });
+  }
+
+  function normalizeHexColor(value) {
+    if (/^#[0-9a-f]{6}$/i.test(String(value || ""))) { return value; }
+    return "#1f77b4";
+  }
+
+  function branchDash(branchName) {
+    return BRANCH_DASHES[paletteIndex(branchName, BRANCH_DASHES.length)];
+  }
+
+  function dashCss(dash) {
+    if (dash === "dot") { return "dotted"; }
+    if (dash === "dash" || dash === "longdash") { return "dashed"; }
+    if (dash === "dashdot" || dash === "longdashdot") { return "dashed"; }
+    return "solid";
+  }
+
+  function selKey() {
+    var f = fileSelect.value;
+    return f === "ppl" ? "ppl:" + kindSelect.value : f;
+  }
+
+  function isSystemProfileMode() {
+    return fileSelect.value === "ppl" && kindSelect.value === "system-profile";
+  }
+
+  function selectionValue(value) {
+    if (isSystemProfileMode()) { return String(value); }
+    var n = parseInt(value, 10);
+    return isNaN(n) ? null : n;
+  }
+
+  function getSelection() {
+    var k = selKey();
+    if (!selections[k]) { selections[k] = new Set(); }
+    return selections[k];
+  }
+
+  function fetchJson(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) {
+        return r.json().catch(function () { return {detail: r.statusText}; })
+          .then(function (j) { throw new Error(j.detail || (r.status + " " + r.statusText)); });
+      }
+      return r.json();
+    });
+  }
+
+  function syncResultView() {
+    if (!advancedResults || !resultViewSelect) { return; }
+    var parts = String(resultViewSelect.value || "tpl:trace").split(":");
+    if (parts[0] && fileSelect) { fileSelect.value = parts[0]; }
+    if (parts[1] && kindSelect) { kindSelect.value = parts[1]; }
+  }
+
+  function loadCatalog(file) {
+    if (catalogs[file]) { return Promise.resolve(catalogs[file]); }
+    return fetchJson(base + "/catalog?file=" + file).then(function (cat) {
+      catalogs[file] = cat;
+      return cat;
+    });
+  }
+
+  function loadPlotGroups(file) {
+    if (!advancedResults) {
+      var simplePayload = {
+        project: projectName || "",
+        current_group: null,
+        current_key: currentKey,
+        file: file,
+        groups: [],
+        cases: [{ key: currentKey, slug: slug, name: name, group: "", label: name, current: true }],
+      };
+      applyGroupPayload(simplePayload);
+      return Promise.resolve(simplePayload);
+    }
+    if (groupPayloads[file]) {
+      applyGroupPayload(groupPayloads[file]);
+      return Promise.resolve(groupPayloads[file]);
+    }
+    return fetchJson(base + "/groups?file=" + file).then(function (payload) {
+      groupPayloads[file] = payload;
+      applyGroupPayload(payload);
+      return payload;
+    }).catch(function (err) {
+      plotGroups = [];
+      plotCases = [];
+      groupCount.textContent = "group list error";
+      caseCount.textContent = "case list error";
+      setStatus("group error: " + err.message, true);
+      return null;
+    });
+  }
+
+  function loadLineage() {
+    if (lineagePayload) { return Promise.resolve(lineagePayload); }
+    return fetchJson(base + "/lineage").then(function (payload) {
+      lineagePayload = payload;
+      return payload;
+    });
+  }
+
+  function loadGraph() {
+    if (!advancedResults) { return Promise.resolve(null); }
+    if (graphPayload) { return Promise.resolve(graphPayload); }
+    var url = graphBase + "/graph";
+    if (currentKey) { url += "?seed=" + encodeURIComponent(currentKey); }
+    return fetchJson(url).then(function (payload) {
+      graphPayload = payload;
+      renderLineageGraph(payload);
+      return payload;
+    }).catch(function (err) {
+      if (lineageCount) { lineageCount.textContent = "graph error"; }
+      if (lineageGraphEl) { lineageGraphEl.textContent = err.message; }
+      return null;
+    });
+  }
+
+  function applyGroupPayload(payload) {
+    if (!payload) { return; }
+    plotGroups = payload.groups || [];
+    plotCases = payload.cases || [];
+    currentGroup = payload.current_group || null;
+    var availableGroups = new Set(plotGroups.map(function (entry) { return entry.name; }));
+    selectedGroups = new Set(Array.from(selectedGroups).filter(function (group) { return availableGroups.has(group); }));
+    if (!selectedGroups.size && currentGroup) { selectedGroups = new Set([currentGroup]); }
+    var availableCases = new Set(plotCases.map(function (entry) { return entry.key; }));
+    selectedCases = new Set(Array.from(selectedCases).filter(function (key) { return availableCases.has(key); }));
+    if (!selectedCases.size) { selectedCases = new Set([payload.current_key || currentKey]); }
+    renderGroupList();
+    renderCaseList();
+  }
+
+  function renderGroupList() {
+    if (!advancedResults) { return; }
+    groupSelectEl.innerHTML = "";
+    plotGroups.forEach(function (entry) {
+      var opt = document.createElement("option");
+      opt.value = entry.name;
+      opt.textContent = (entry.current ? "* " : "") + entry.label + " (" + entry.case_count + ")";
+      opt.selected = selectedGroups.has(entry.name);
+      groupSelectEl.appendChild(opt);
+    });
+    groupCount.textContent = plotGroups.length ? (selectedGroups.size + " of " + plotGroups.length + " selected") : "no groups";
+  }
+
+  function visibleCases() {
+    if (!selectedGroups.size) { return plotCases.slice(); }
+    return plotCases.filter(function (entry) { return selectedGroups.has(entry.group); });
+  }
+
+  function renderCaseList() {
+    if (!advancedResults) { return; }
+    var cases = visibleCases();
+    caseSelectEl.innerHTML = "";
+    cases.forEach(function (entry) {
+      var opt = document.createElement("option");
+      opt.value = entry.key;
+      opt.textContent = (entry.current ? "* " : "") + (entry.label || entry.key);
+      opt.selected = selectedCases.has(entry.key);
+      caseSelectEl.appendChild(opt);
+    });
+    var nSelected = selectedCases.size;
+    caseCount.textContent = cases.length ? (nSelected + " of " + cases.length + " selected") : "no matching cases";
+  }
+
+  function renderLineageGraph(payload) {
+    if (!advancedResults || !lineageGraphEl || !lineageCount) { return; }
+    if (!payload || !payload.nodes) {
+      lineageCount.textContent = "no graph";
+      lineageGraphEl.textContent = "";
+      return;
+    }
+    lineageGraphEl.innerHTML = "";
+    var selected = new Set((payload.default_selection && payload.default_selection.refs) || []);
+    var warnChildren = new Set((payload.edges || []).filter(function (edge) {
+      return edge.continuity === "warn";
+    }).map(function (edge) { return edge.child; }));
+    payload.nodes.forEach(function (node) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "lineage-node";
+      if (selected.has(node.key)) { button.className += " selected"; }
+      if (node.key === payload.seed_case_key) { button.className += " seed"; }
+      if (warnChildren.has(node.key)) { button.className += " warn"; }
+      button.style.setProperty("--indent", String((node.depth || 0) * 22) + "px");
+      button.dataset.key = node.key;
+      var title = document.createElement("div");
+      title.className = "lineage-node-title";
+      title.textContent = node.label || node.key;
+      var badges = document.createElement("div");
+      badges.className = "lineage-node-badges";
+      [node.stage, node.status, node.has_tpl ? "tpl" : null, node.has_ppl ? "ppl" : null].forEach(function (value) {
+        if (!value) { return; }
+        var badge = document.createElement("span");
+        badge.className = "lineage-badge";
+        badge.textContent = value;
+        badges.appendChild(badge);
+      });
+      var meta = document.createElement("div");
+      meta.className = "lineage-node-meta";
+      meta.textContent = formatNodeTime(node);
+      button.appendChild(title);
+      button.appendChild(badges);
+      button.appendChild(meta);
+      button.addEventListener("click", function () {
+        var selection = selectionForNode(payload, node.key);
+        applyGraphSelection(selection);
+      });
+      lineageGraphEl.appendChild(button);
+    });
+    lineageCount.textContent = payload.nodes.length + " case(s), " + (payload.edges || []).length + " link(s)";
+  }
+
+  function formatNodeTime(node) {
+    var start = (node.start_time_s === null || node.start_time_s === undefined) ? null : Number(node.start_time_s);
+    var end = (node.end_time_s_absolute === null || node.end_time_s_absolute === undefined) ? null : Number(node.end_time_s_absolute);
+    if (start === null && end === null) { return node.key; }
+    if (end === null) { return "t " + start.toFixed(1) + " s"; }
+    return "t " + start.toFixed(1) + " → " + end.toFixed(1) + " s";
+  }
+
+  function selectionForNode(payload, key) {
+    var nodesByKey = {};
+    (payload.nodes || []).forEach(function (node) { nodesByKey[node.key] = node; });
+    var parentByChild = {};
+    var childrenByParent = {};
+    (payload.edges || []).forEach(function (edge) {
+      if (!parentByChild[edge.child]) { parentByChild[edge.child] = edge.parent; }
+      if (!childrenByParent[edge.parent]) { childrenByParent[edge.parent] = []; }
+      childrenByParent[edge.parent].push(edge.child);
+    });
+    Object.keys(childrenByParent).forEach(function (parent) {
+      childrenByParent[parent].sort(function (a, b) {
+        return nodeSortValue(nodesByKey[a]) - nodeSortValue(nodesByKey[b]);
+      });
+    });
+    var refs = [key];
+    var seen = {}; seen[key] = true;
+    var cursor = key;
+    while (parentByChild[cursor] && !seen[parentByChild[cursor]]) {
+      cursor = parentByChild[cursor];
+      seen[cursor] = true;
+      refs.unshift(cursor);
+    }
+    cursor = key;
+    while ((childrenByParent[cursor] || []).length === 1 && !seen[childrenByParent[cursor][0]]) {
+      cursor = childrenByParent[cursor][0];
+      seen[cursor] = true;
+      refs.push(cursor);
+    }
+    return { mode: "path", seed_case_key: key, refs: refs };
+  }
+
+  function nodeSortValue(node) {
+    if (!node || node.start_time_s === null || node.start_time_s === undefined) { return Number.MAX_SAFE_INTEGER; }
+    return Number(node.start_time_s);
+  }
+
+  function applyGraphSelection(selection) {
+    if (!selection || !selection.refs || !selection.refs.length) { return; }
+    var selectedRefs = new Set(selection.refs);
+    var groups = new Set();
+    var cases = new Set();
+    plotCases.forEach(function (entry) {
+      if (!selectedRefs.has(entry.key)) { return; }
+      cases.add(entry.key);
+      groups.add(entry.group);
+    });
+    if (!cases.size && selectedRefs.has(currentKey)) { cases.add(currentKey); }
+    selectedGroups = groups.size ? groups : selectedGroups;
+    selectedCases = cases.size ? cases : selectedRefs;
+    renderGroupList();
+    renderCaseList();
+    if (graphPayload) { renderLineageGraph(Object.assign({}, graphPayload, { default_selection: selection })); }
+    refresh();
+  }
+
+  function selectedCaseKeys() {
+    var out = Array.from(selectedCases).filter(function (key) {
+      return plotCases.some(function (entry) { return entry.key === key; }) || key === currentKey;
+    });
+    if (out.length) { return out; }
+    var visible = visibleCases();
+    return visible.length ? [visible[0].key] : [currentKey];
+  }
+
+  function formatTime(cat, idx) {
+    if (cat.time_s && idx < cat.time_s.length) {
+      var spec = DIMENSIONS.time;
+      var picked = unitChoice.time || spec.base;
+      var opt = spec.options.filter(function (o) { return o.value === picked; })[0]
+                || spec.options[0];
+      var v = cat.time_s[idx] * opt.factorFromBase;
+      return v.toFixed(picked === "s" ? 1 : 3) + " " + opt.label;
+    }
+    return "idx " + idx;
+  }
+
+  function formatSequenceTime(meta) {
+    if (!meta || meta.time_s === null || meta.time_s === undefined) {
+      return "stitched timeline";
+    }
+    var spec = DIMENSIONS.time;
+    var picked = unitChoice.time || spec.base;
+    var opt = spec.options.filter(function (o) { return o.value === picked; })[0]
+              || spec.options[0];
+    var v = Number(meta.time_s) * opt.factorFromBase;
+    var s = v.toFixed(picked === "s" ? 1 : 3) + " " + opt.label;
+    if (meta.index !== undefined && meta.n_snapshots) {
+      s += " · " + (Number(meta.index) + 1) + "/" + meta.n_snapshots;
+    }
+    if (meta.case_label) { s += " · " + meta.case_label; }
+    return s;
+  }
+
+  function applySequenceTimeline(meta) {
+    sequenceTimeline = meta || null;
+    var n = meta && meta.n_snapshots ? Number(meta.n_snapshots) : 0;
+    var max = Math.max(0, n - 1);
+    timeSlider.min = "0";
+    timeSlider.max = String(max);
+    var idx = meta && meta.index !== undefined ? Number(meta.index) : 0;
+    if (idx < 0) { idx = 0; }
+    if (idx > max) { idx = max; }
+    if (timeSlider.dataset.touched !== "1" || Number(timeSlider.value) > max) {
+      timeSlider.value = String(idx);
+    }
+    timeValue.textContent = formatSequenceTime(meta);
+  }
+  // Resolve a variable's distance array from the catalog's `branches[]`
+  // payload, using `branch_index` + `location_kind` ("boundary" / "section").
+  function distanceFor(cat, v) {
+    if (!cat || !cat.branches || v == null) { return null; }
+    var bi = (typeof v.branch_index === "number") ? v.branch_index : null;
+    if (bi === null || bi < 0 || bi >= cat.branches.length) { return null; }
+    var b = cat.branches[bi];
+    var arr = (v.location_kind === "boundary")
+      ? b.boundary_distance_m : b.section_centre_m;
+    if (!arr) { return null; }
+    if (v.n_points && arr.length !== v.n_points) {
+      // Truncate to the variable's actual point count if catalog disagrees.
+      arr = arr.slice(0, v.n_points);
+    }
+    return arr;
+  }
+  function formatPoint(cat, v, idx) {
+    var arr = distanceFor(cat, v);
+    if (arr && idx < arr.length) {
+      return arr[idx].toFixed(1) + " m";
+    }
+    return "idx " + idx;
+  }
+
+  function renderVarList(cat) {
+    if (!cat) { return; }
+    var sel = getSelection();
+    var choices;
+    if (isSystemProfileMode()) {
+      choices = (cat.system_variables || []).map(function (v) {
+        return {
+          value: v.name,
+          label: v.label || v.name,
+          selected: sel.has(v.name),
+        };
+      });
+    } else {
+      choices = cat.variables.map(function (v) {
+        return {
+          value: String(v.index),
+          label: v.label,
+          selected: sel.has(v.index),
+        };
+      });
+    }
+    // Replace the underlying choices + selected items in one shot.
+    varChoices.clearStore();
+    varChoices.setChoices(choices, "value", "label", true);
+    updateSelectedCount();
+  }
+
+  function ensureDefaultSelection(cat) {
+    if (!cat || getSelection().size !== 0) { return; }
+    if (isSystemProfileMode() && cat.system_variables && cat.system_variables.length) {
+      getSelection().add(cat.system_variables[0].name);
+    } else if (!isSystemProfileMode() && cat.variables && cat.variables.length) {
+      getSelection().add(cat.variables[0].index);
+    }
+  }
+
+  function updateSelectedCount() {
+    selectedCount.textContent = getSelection().size + " selected";
+  }
+
+  function configurePplControls(cat) {
+    if (isSystemProfileMode()) {
+      if (sequenceTimeline) {
+        applySequenceTimeline(sequenceTimeline);
+      } else {
+        timeSlider.min = "0";
+        timeSlider.max = "0";
+        if (timeSlider.dataset.touched !== "1") { timeSlider.value = "0"; }
+        timeValue.textContent = "stitched timeline";
+      }
+      var maxSystemPts = cat.variables.reduce(function (m, v) { return Math.max(m, v.n_points || 0); }, 0);
+      pointSlider.min = "0"; pointSlider.max = String(Math.max(0, maxSystemPts - 1));
+      updatePplVisibility();
+      return;
+    }
+    var nT = cat.n_times || 1;
+    timeSlider.min = "0"; timeSlider.max = String(Math.max(0, nT - 1));
+    if (+timeSlider.value > nT - 1) { timeSlider.value = String(nT - 1); }
+    if (timeSlider.dataset.touched !== "1" && nT > 1) {
+      // Default to the last snapshot.
+      timeSlider.value = String(nT - 1);
+    }
+    timeValue.textContent = formatTime(cat, +timeSlider.value);
+    var maxPts = cat.variables.reduce(function (m, v) { return Math.max(m, v.n_points || 0); }, 0);
+    pointSlider.min = "0"; pointSlider.max = String(Math.max(0, maxPts - 1));
+    if (+pointSlider.value > maxPts - 1) { pointSlider.value = String(maxPts - 1); }
+    pointValue.textContent = formatPoint(cat, cat.variables[0], +pointSlider.value);
+    updatePplVisibility();
+  }
+
+  function updatePplVisibility() {
+    var file = fileSelect.value;
+    if (file !== "ppl") {
+      pplBlock.style.display = "none";
+      timeBlock.style.display = "none";
+      pointBlock.style.display = "none";
+      groupBlock.style.display = "";
+      caseBlock.style.display = "";
+      if (!advancedResults) {
+        groupBlock.style.display = "none";
+        caseBlock.style.display = "none";
+      }
+      return;
+    }
+    pplBlock.style.display = "";
+    var kind = kindSelect.value;
+    timeBlock.style.display = (kind === "profile" || kind === "system-profile") ? "" : "none";
+    pointBlock.style.display = (kind === "trace") ? "" : "none";
+    groupBlock.style.display = "";
+    caseBlock.style.display = "";
+    if (!advancedResults) {
+      groupBlock.style.display = "none";
+      caseBlock.style.display = "none";
+    }
+  }
+
+  // Maximum samples returned per trace by the server-side decimator.
+  // 0 disables decimation entirely. Tuned for ~4K screens.
+  var MAX_POINTS = 2500;
+
+  function buildBatchUrl() {
+    var file = fileSelect.value;
+    var selected = Array.from(getSelection());
+    if (!selected.length) { return null; }
+    var u;
+    if (!advancedResults) {
+      if (file === "ppl") {
+        var simpleKind = kindSelect.value;
+        selected.sort(function (a, b) { return a - b; });
+        u = base + "/data?file=ppl&vars=" + selected.join(",") + "&kind=" + simpleKind;
+        if (simpleKind === "profile") { u += "&time=" + timeSlider.value; }
+        else { u += "&point=" + pointSlider.value; }
+      } else {
+        selected.sort(function (a, b) { return a - b; });
+        u = base + "/data?file=" + file + "&vars=" + selected.join(",");
+      }
+      u += "&max_points=" + MAX_POINTS + "&agg=lttb";
+      return u;
+    }
+    var caseKeys = selectedCaseKeys();
+    var refs = encodeURIComponent(caseKeys.join(","));
+    if (file === "ppl") {
+      var kind = kindSelect.value;
+      if (kind === "system-profile") {
+        selected.sort();
+        var stitchedTime = (timeSlider.dataset.touched === "1") ? timeSlider.value : "-1";
+        u = base + "/sequence?file=ppl&kind=system-profile&system_vars=" +
+            encodeURIComponent(selected.join(",")) +
+            "&refs=" + refs +
+            "&time=" + stitchedTime;
+      } else {
+        selected.sort(function (a, b) { return a - b; });
+        u = base + "/sequence?file=ppl&vars=" + selected.join(",") + "&kind=" + kind + "&refs=" + refs;
+        if (kind === "profile") { u += "&time=" + timeSlider.value; }
+        else { u += "&point=" + pointSlider.value; }
+      }
+    } else {
+      selected.sort(function (a, b) { return a - b; });
+      u = base + "/sequence?file=" + file + "&vars=" + selected.join(",") + "&refs=" + refs;
+    }
+    u += "&max_points=" + MAX_POINTS + "&agg=lttb";
+    return u;
+  }
+
+  // Expand a batched response into the per-trace shape the rest of the
+  // module already understands (one record per variable with its own
+  // x/y/x_label/y_label/unit/etc.).
+  function expandBatch(payload, cat) {
+    if (!payload || !payload.traces) { return []; }
+    var sharedX = payload.shared_x;
+    var xLabel = payload.x_label || "x";
+    var isProfile = (xLabel.indexOf("distance") !== -1);
+    return payload.traces.map(function (t) {
+      var x = (t.x !== undefined) ? t.x : sharedX;
+      var rec = {
+        kind: isProfile ? "profile" : "trace",
+        x: x,
+        y: t.y,
+        x_label: xLabel,
+        y_label: t.y_label || (t.name + (t.unit ? " [" + t.unit + "]" : "")),
+        title: t.title || t.name,
+        name: t.name,
+        variable: t.variable || null,
+        var_index: (t.var_index !== undefined) ? t.var_index : null,
+        unit: t.unit || "",
+        location: t.location || null,
+        branch: t.branch || null,
+        path_index: (t.path_index !== undefined) ? t.path_index : null,
+        path_name: t.path_name || null,
+        case_key: t.case_key || (!advancedResults ? currentKey : null),
+        case_name: t.case_name || (!advancedResults ? name : null),
+        case_label: t.case_label || t.case_name || (!advancedResults ? name : null),
+        group_name: t.group_name || null,
+        branch_sequence: t.branch_sequence || null,
+        local_distance_m: t.local_distance_m || null,
+        point_branch: t.point_branch || null,
+        spans: t.spans || null,
+      };
+      if (t.point_index !== undefined) { rec.point_index = t.point_index; }
+      if (t.point_distance_m !== undefined) { rec.point_distance_m = t.point_distance_m; }
+      if (t.time_index !== undefined) { rec.time_index = t.time_index; }
+      if (t.time_s !== undefined) { rec.time_s = t.time_s; }
+      return rec;
+    });
+  }
+
+  function buildLayoutForUnits(units, xLabel, title) {
+    var unique = [];
+    units.forEach(function (u) {
+      if (unique.indexOf(u) === -1 && unique.length < 4) { unique.push(u); }
+    });
+    var nRight = Math.max(0, unique.length - 1);
+    var layout = {
+      title: title,
+      xaxis: { title: xLabel, automargin: true },
+      margin: { l: 60, r: 40 + 50 * nRight, t: 50, b: 60 },
+      legend: { orientation: "h", y: -0.2 },
+      hovermode: "x unified",
+    };
+    if (nRight >= 2) {
+      layout.xaxis.domain = [0.0, Math.max(0.55, 1 - 0.07 * (nRight - 1))];
+    }
+    unique.forEach(function (u, i) {
+      var key = (i === 0) ? "yaxis" : ("yaxis" + (i + 1));
+      var ax = {
+        title: u || "value",
+        automargin: true,
+        titlefont: { color: AXIS_COLORS[i] },
+        tickfont:  { color: AXIS_COLORS[i] },
+      };
+      if (i > 0) {
+        ax.overlaying = "y";
+        ax.side = "right";
+        if (i >= 2) {
+          ax.anchor = "free";
+          var pos = layout.xaxis.domain ? layout.xaxis.domain[1] + 0.06 * (i - 1) : 1;
+          ax.position = Math.min(1, pos);
+        }
+      }
+      layout[key] = ax;
+    });
+    return { layout: layout, units: unique };
+  }
+
+  function mergeRange(target, unit, range) {
+    if (!range || range.length !== 2) { return; }
+    var lo = Number(range[0]);
+    var hi = Number(range[1]);
+    if (!isFinite(lo) || !isFinite(hi)) { return; }
+    var key = unit || "";
+    if (!target[key]) { target[key] = [lo, hi]; return; }
+    target[key][0] = Math.min(target[key][0], lo);
+    target[key][1] = Math.max(target[key][1], hi);
+  }
+
+  function paddedRange(range) {
+    var lo = Number(range[0]);
+    var hi = Number(range[1]);
+    if (!isFinite(lo) || !isFinite(hi)) { return null; }
+    if (lo === hi) {
+      var padSame = Math.max(Math.abs(hi) * 0.05, 1);
+      return [lo - padSame, hi + padSame];
+    }
+    var pad = Math.max((hi - lo) * 0.05, Math.abs(hi) * 1e-9, 1e-12);
+    return [lo - pad, hi + pad];
+  }
+
+  function convertedYRanges(yRanges) {
+    var out = {};
+    if (!yRanges) { return out; }
+    Object.keys(yRanges).forEach(function (unit) {
+      var converted = convertSeries(yRanges[unit], unit);
+      mergeRange(out, converted.unitLabel || unit || "", converted.values);
+    });
+    return out;
+  }
+
+  function applyStaticYRanges(layout, units, yRanges) {
+    if (!yScaleStaticEl || !yScaleStaticEl.checked || !yRanges) { return; }
+    var converted = convertedYRanges(yRanges);
+    units.forEach(function (unit, index) {
+      var range = converted[unit || ""];
+      var padded = range ? paddedRange(range) : null;
+      if (!padded) { return; }
+      var key = (index === 0) ? "yaxis" : ("yaxis" + (index + 1));
+      if (layout[key]) {
+        layout[key].range = padded;
+        layout[key].autorange = false;
+      }
+    });
+  }
+
+  function traceDisplayName(record) {
+    return record.name +
+      (record.location ? " @ " + record.location : (record.branch ? " @ " + record.branch : "")) +
+      (record.unit ? " [" + record.unit + "]" : "");
+  }
+
+  function applySystemHover(trace, record) {
+    if (!record.point_branch || !record.local_distance_m) { return; }
+    trace.customdata = record.point_branch.map(function (branchName, index) {
+      return [branchName, record.local_distance_m[index]];
+    });
+    trace.hovertemplate =
+      "distance %{x:.4g} " + (record.x_unit || "m") +
+      "<br>" + record.name + " %{y:.4g}" + (record.unit ? " " + record.unit : "") +
+      "<br>branch %{customdata[0]}" +
+      "<br>local distance %{customdata[1]:.4g} m" +
+      "<extra>" + ([record.case_label, record.path_name || record.location].filter(Boolean).join(" · ")) + "</extra>";
+  }
+
+  function buildPlotlyTrace(record, unitIndex, displayName) {
+    var color = traceColor(record);
+    var trace = {
+      x: record.x,
+      y: record.y,
+      mode: "lines+markers",
+      type: "scattergl",
+      name: displayName || traceDisplayName(record),
+    };
+    if (color) {
+      trace.line = { color: color, width: 2.5 };
+      trace.marker = { color: color, size: 5 };
+    }
+    applySystemHover(trace, record);
+    if (unitIndex > 0) { trace.yaxis = "y" + (unitIndex + 1); }
+    return trace;
+  }
+
+  function appendBranchSegmentTraces(out, record, unitIndex) {
+    var branchNames = record.point_branch || [];
+    var localDistances = record.local_distance_m || [];
+    if (record.x.length > 1) {
+      var backboneTrace = buildPlotlyTrace(record, unitIndex, traceDisplayName(record));
+      backboneTrace.mode = "lines";
+      var backboneColor = traceColor(record);
+      backboneTrace.line = { color: backboneColor, width: 1.5 };
+      backboneTrace.hoverinfo = "skip";
+      delete backboneTrace.customdata;
+      delete backboneTrace.hovertemplate;
+      out.push(backboneTrace);
+    }
+    var startIndex = 0;
+    while (startIndex < record.x.length) {
+      var branchName = branchNames[startIndex] || "unknown";
+      var endIndex = startIndex + 1;
+      while (endIndex < record.x.length && (branchNames[endIndex] || "unknown") === branchName) {
+        endIndex += 1;
+      }
+      var segmentRecord = Object.assign({}, record, {
+        x: record.x.slice(startIndex, endIndex),
+        y: record.y.slice(startIndex, endIndex),
+        branch: branchName,
+        point_branch: branchNames.slice(startIndex, endIndex),
+        local_distance_m: localDistances.slice(startIndex, endIndex),
+      });
+      var segmentTrace = buildPlotlyTrace(
+        segmentRecord,
+        unitIndex,
+        traceDisplayName(record) + " · " + branchName
+      );
+      var color = traceColor(record);
+      segmentTrace.type = "scatter";
+      segmentTrace.line = { color: color, width: 3, dash: branchDash(branchName) };
+      segmentTrace.marker = { color: color, size: 5 };
+      segmentTrace.showlegend = false;
+      segmentTrace.legendgroup = "trace:" + traceColorKey(record);
+      out.push(segmentTrace);
+      startIndex = endIndex;
+    }
+  }
+
+  function branchLegendFor(results) {
+    var names = [];
+    var seen = {};
+    function addBranch(branchName) {
+      var key = String(branchName || "unknown");
+      if (seen[key]) { return; }
+      seen[key] = true;
+      names.push(key);
+    }
+    results.forEach(function (record) {
+      if (isSystemProfileMode() && record.point_branch) {
+        record.point_branch.forEach(addBranch);
+      } else if (record.kind === "profile" && record.branch) {
+        addBranch(record.branch);
+      }
+    });
+    return names.map(function (branchName) {
+      return { name: branchName, dash: branchDash(branchName) };
+    });
+  }
+
+  function applySegmentMarkup(layout, segments) {
+    if (!segments || !segments.length) { return; }
+    layout.shapes = layout.shapes || [];
+    layout.annotations = layout.annotations || [];
+    var seenLabels = {};
+    segments.forEach(function (segment, index) {
+      if (segment.x0 === undefined || segment.x1 === undefined || segment.x0 === segment.x1) { return; }
+      layout.shapes.push({
+        type: "rect",
+        xref: "x",
+        yref: "paper",
+        x0: segment.x0,
+        x1: segment.x1,
+        y0: 0,
+        y1: 1,
+        layer: "below",
+        line: { width: 0 },
+        fillcolor: index % 2 ? "rgba(148, 163, 184, 0.08)" : "rgba(148, 163, 184, 0.14)",
+      });
+      var label = segment.group || segment.case_name || "case";
+      if (!seenLabels[label]) {
+        seenLabels[label] = true;
+        layout.annotations.push({
+          xref: "x",
+          yref: "paper",
+          x: (segment.x0 + segment.x1) / 2,
+          y: 1.02,
+          text: label,
+          showarrow: false,
+          font: { size: 10, color: "#64748b" },
+        });
+      }
+    });
+  }
+
+  function convertSegments(segments, incomingUnit) {
+    if (!segments || !segments.length) { return []; }
+    if (!incomingUnit) { return segments; }
+    return segments.map(function (segment) {
+      var out = Object.assign({}, segment);
+      var converted = convertSeries([segment.x0, segment.x1], incomingUnit).values;
+      out.x0 = converted[0];
+      out.x1 = converted[1];
+      return out;
+    });
+  }
+
+  function refresh() {
+    var file = fileSelect.value;
+    var cat = catalogs[file];
+    if (!cat) { return; }
+    var url = buildBatchUrl();
+    if (!url) {
+      Plotly.purge("plot");
+      lastTraces = [];
+      lastBranchLegend = [];
+      activeColorTraces = [];
+      renderCaseColorControls();
+      axisLegend.textContent = "";
+      setStatus("");
+      return;
+    }
+    setStatus("loading…");
+    fetchJson(url).then(function (payload) {
+      if (isSystemProfileMode() && payload.timeline) {
+        applySequenceTimeline(payload.timeline);
+      }
+      var results = expandBatch(payload, cat);
+      if (!results.length) {
+        Plotly.purge("plot"); lastTraces = []; lastBranchLegend = []; activeColorTraces = []; renderCaseColorControls(); axisLegend.textContent = ""; setStatus("");
+        return;
+      }
+      // Apply per-dimension unit conversions in place. Server payload is SI;
+      // the user-picked display unit comes from `unitChoice[dim]`.
+      var xDim = null, xUnitLabel = null, xIncomingUnit = "";
+      results.forEach(function (r) {
+        // X-axis: parse the unit out of "time [s]" / "distance [m]" labels.
+        var xUnit = parseUnitFromLabel(r.x_label);
+        if (!xIncomingUnit) { xIncomingUnit = xUnit; }
+        var xConv = convertSeries(r.x, xUnit);
+        r.x = xConv.values;
+        r.x_unit = xConv.unitLabel;
+        r.x_dimension = xConv.dimension;
+        r.x_label = parseLabelStem(r.x_label) + " [" + xConv.unitLabel + "]";
+        if (xConv.dimension && !xDim) { xDim = xConv.dimension; xUnitLabel = xConv.unitLabel; }
+        // Y-axis: convert based on the variable's unit field.
+        var yConv = convertSeries(r.y, r.unit);
+        r.y = yConv.values;
+        r.unit = yConv.unitLabel;
+        r.y_dimension = yConv.dimension;
+        r.y_label = (r.name ? r.name + " " : "") + "[" + yConv.unitLabel + "]";
+      });
+      var units = results.map(function (r) { return r.unit || ""; });
+      var dims = results.map(function (r) { return r.y_dimension; });
+      var xLabel = results[0].x_label;
+      var title;
+      if (results.length === 1) {
+        title = results[0].title;
+      } else {
+        title = results.length + " variables";
+        if (file === "ppl") {
+          var snapshotLabel = isSystemProfileMode() && payload.timeline
+            ? formatSequenceTime(payload.timeline)
+            : formatTime(cat, +timeSlider.value);
+          title += (kindSelect.value === "profile" || kindSelect.value === "system-profile")
+            ? " · t = " + snapshotLabel
+            : " · point idx " + pointSlider.value;
+        }
+      }
+      var meta = buildLayoutForUnits(units, xLabel, title);
+      applyStaticYRanges(meta.layout, meta.units, payload.y_ranges);
+      // For each unique unit on the y side, capture the dimension so the
+      // legend can render a selector for it.
+      var unitDims = meta.units.map(function (u) {
+        for (var i = 0; i < units.length; i++) {
+          if ((units[i] || "") === u) { return dims[i]; }
+        }
+        return null;
+      });
+      lastBranchLegend = branchLegendFor(results);
+      assignTraceColors(results);
+      var traces = [];
+      results.forEach(function (record) {
+        var unitIndex = meta.units.indexOf(record.unit || "");
+        if (unitIndex < 0) { unitIndex = 0; }
+        if (isSystemProfileMode() && record.point_branch && record.point_branch.length === record.x.length) {
+          appendBranchSegmentTraces(traces, record, unitIndex);
+          return;
+        }
+        var trace = buildPlotlyTrace(record, unitIndex);
+        if (record.kind === "profile" && record.branch) {
+          var color = traceColor(record);
+          trace.line = { width: 2.5, dash: branchDash(record.branch) };
+          if (color) {
+            trace.line.color = color;
+            trace.marker = { color: color, size: 5 };
+          }
+        }
+        traces.push(trace);
+      });
+      applySegmentMarkup(meta.layout, convertSegments(payload.segments || [], xIncomingUnit));
+      Plotly.react("plot", traces, meta.layout, { responsive: true, displaylogo: false });
+      lastTraces = results;
+      // Build the axis-legend chips: one per axis (x first, then each y unit).
+      lastAxes = [];
+      lastAxes.push({
+        axisLabel: "x", unitLabel: xUnitLabel || parseUnitFromLabel(xLabel) || "",
+        dimension: xDim, color: "#444",
+      });
+      meta.units.forEach(function (u, i) {
+        lastAxes.push({
+          axisLabel: meta.units.length > 1 ? "y" + (i + 1) : "y",
+          unitLabel: u || "value",
+          dimension: unitDims[i],
+          color: AXIS_COLORS[i] || "#444",
+        });
+      });
+      renderAxisLegend();
+      var hint = "";
+      if (payload.decimated) {
+        hint = " (" + payload.n_returned.toLocaleString() + " of "
+             + payload.n_total.toLocaleString() + " pts/trace, LTTB)";
+      }
+      if (payload.notes && payload.notes.length) {
+        hint += " · " + payload.notes.length + " note(s)";
+      }
+      setStatus(results.length + " trace(s)" + hint);
+    }).catch(function (err) {
+      setStatus("error: " + err.message, true);
+    });
+  }
+
+  // Parse "time [s]" → unit "s"; returns "" when no bracket is present.
+  function parseUnitFromLabel(label) {
+    if (!label) { return ""; }
+    var m = String(label).match(/\[([^\]]*)\]\s*$/);
+    return m ? m[1].trim() : "";
+  }
+  // Parse "time [s]" → "time"; returns label unchanged when no bracket.
+  function parseLabelStem(label) {
+    if (!label) { return ""; }
+    var s = String(label);
+    var m = s.match(/^(.*?)\s*\[[^\]]*\]\s*$/);
+    return m ? m[1].trim() : s;
+  }
+
+  function renderAxisLegend() {
+    if (!lastAxes.length) { axisLegend.innerHTML = ""; return; }
+    var html = '<span class="explorer-hint" style="margin-right:0.4rem;">axes:</span>';
+    lastAxes.forEach(function (ax) {
+      html += '<span class="unit-chip">';
+      html += '<span class="unit-marker" style="background:' + ax.color + '"></span>';
+      html += '<span class="unit-axis-label">' + ax.axisLabel + '</span>';
+      var spec = ax.dimension ? DIMENSIONS[ax.dimension] : null;
+      if (spec && spec.options.length > 1) {
+        var picked = unitChoice[ax.dimension];
+        var sel = '<select data-dim="' + ax.dimension + '">';
+        spec.options.forEach(function (opt) {
+          sel += '<option value="' + opt.value + '"' +
+                 (opt.value === picked ? ' selected' : '') + '>' +
+                 opt.label + '</option>';
+        });
+        sel += '</select>';
+        html += sel;
+      } else {
+        html += '<span class="unit-static">' + (ax.unitLabel || "—") + '</span>';
+      }
+      html += '</span>';
+    });
+    if (lastBranchLegend.length) {
+      html += '<span class="explorer-hint" style="margin:0 0.4rem 0 0.8rem;">branches:</span>';
+      lastBranchLegend.forEach(function (branch) {
+        html += '<span class="unit-chip">';
+        html += '<span class="unit-marker" style="width:18px;height:0;border-radius:0;background:transparent;border-top:2px ' + dashCss(branch.dash) + ' currentColor;"></span>';
+        html += '<span class="unit-static">' + escapeHtml(branch.name) + '</span>';
+        html += '</span>';
+      });
+    }
+    axisLegend.innerHTML = html;
+    // Wire change handlers.
+    axisLegend.querySelectorAll("select[data-dim]").forEach(function (s) {
+      s.addEventListener("change", function () {
+        unitChoice[s.dataset.dim] = s.value;
+        // Time-unit change also affects the snapshot-time slider readout.
+        if (s.dataset.dim === "time") {
+          var c = catalogs[fileSelect.value];
+          if (c && fileSelect.value === "ppl") {
+            timeValue.textContent = isSystemProfileMode() && sequenceTimeline
+              ? formatSequenceTime(sequenceTimeline)
+              : formatTime(c, +timeSlider.value);
+          }
+        }
+        refresh();
+      });
+    });
+  }
+
+  // ----- Copy helpers -----------------------------------------------------
+  function arraysEqualNumeric(a, b) {
+    if (!a || !b || a.length !== b.length) { return false; }
+    for (var i = 0; i < a.length; i++) {
+      var ai = a[i], bi = b[i];
+      var bothNaN = (typeof ai === "number" && ai !== ai) && (typeof bi === "number" && bi !== bi);
+      if (ai !== bi && !bothNaN) { return false; }
+    }
+    return true;
+  }
+
+  function tracesToWideTable() {
+    if (lastTraces.length === 0) { return null; }
+    var x = lastTraces[0].x;
+    for (var i = 1; i < lastTraces.length; i++) {
+      if (!arraysEqualNumeric(lastTraces[i].x, x)) { return null; }
+    }
+    var headers = [lastTraces[0].x_label].concat(
+      lastTraces.map(function (t) { return t.name + (t.unit ? " [" + t.unit + "]" : ""); })
+    );
+    var rows = [];
+    for (var k = 0; k < x.length; k++) {
+      var row = [x[k]];
+      lastTraces.forEach(function (t) { row.push(t.y[k]); });
+      rows.push(row);
+    }
+    return { headers: headers, rows: rows };
+  }
+
+  function tracesToLongTable() {
+    var headers = ["variable", "x", "y"];
+    var rows = [];
+    lastTraces.forEach(function (t) {
+      var label = t.name + (t.unit ? " [" + t.unit + "]" : "");
+      for (var k = 0; k < t.x.length; k++) {
+        rows.push([label, t.x[k], t.y[k]]);
+      }
+    });
+    return { headers: headers, rows: rows };
+  }
+
+  function fmtCell(v, sep) {
+    if (v === null || v === undefined) { return ""; }
+    if (typeof v === "number") {
+      if (v !== v) { return ""; }   // NaN
+      return String(v);
+    }
+    var s = String(v);
+    if (sep === "," && /[",\n]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function buildDelimited(sep) {
+    var table = tracesToWideTable() || tracesToLongTable();
+    if (!table) { return ""; }
+    var lines = [table.headers.map(function (h) { return fmtCell(h, sep); }).join(sep)];
+    table.rows.forEach(function (row) {
+      lines.push(row.map(function (c) { return fmtCell(c, sep); }).join(sep));
+    });
+    return lines.join("\n");
+  }
+
+  function buildJson() {
+    return JSON.stringify(lastTraces.map(function (t) {
+      return {
+        name: t.name, unit: t.unit,
+        location: t.path_name || t.location || t.branch || null,
+        group: t.group_name || null,
+        case_key: t.case_key || null,
+        case: t.case_label || t.case_name || null,
+        x_label: t.x_label, y_label: t.y_label,
+        x: t.x, y: t.y,
+        point_branch: t.point_branch || null,
+        local_distance_m: t.local_distance_m || null,
+      };
+    }), null, 2);
+  }
+
+  function copyText(text, what) {
+    if (!text) { setStatus("nothing to copy", true); return; }
+    var done = function () {
+      setStatus("copied " + what + " (" + text.length.toLocaleString() + " chars)");
+    };
+    var fail = function (err) { setStatus("clipboard error: " + err, true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function (e) { fail(e.message); });
+    } else {
+      // Fallback for non-secure contexts
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { fail(e.message); }
+      finally { document.body.removeChild(ta); }
+    }
+  }
+
+  $("copy-tsv").addEventListener("click", function () { copyText(buildDelimited("\t"), "TSV"); });
+  $("copy-csv").addEventListener("click", function () { copyText(buildDelimited(","), "CSV"); });
+  $("copy-json").addEventListener("click", function () { copyText(buildJson(), "JSON"); });
+  groupSelectEl.addEventListener("change", function () {
+    selectedGroups = new Set(Array.from(groupSelectEl.selectedOptions).map(function (o) { return o.value; }));
+    var visibleKeys = new Set(visibleCases().map(function (entry) { return entry.key; }));
+    selectedCases = new Set(Array.from(selectedCases).filter(function (key) { return visibleKeys.has(key); }));
+    if (!selectedCases.size) {
+      var visible = visibleCases();
+      if (visible.length) { selectedCases.add(visible[0].key); }
+    }
+    renderGroupList();
+    renderCaseList();
+    refresh();
+  });
+  caseSelectEl.addEventListener("change", function () {
+    selectedCases = new Set(Array.from(caseSelectEl.selectedOptions).map(function (o) { return o.value; }));
+    renderCaseList();
+    refresh();
+  });
+  $("select-current-group").addEventListener("click", function () {
+    selectedGroups = currentGroup ? new Set([currentGroup]) : new Set();
+    selectedCases = new Set([currentKey]);
+    renderGroupList();
+    renderCaseList();
+    refresh();
+  });
+  $("select-all-groups").addEventListener("click", function () {
+    selectedGroups = new Set(plotGroups.map(function (entry) { return entry.name; }));
+    selectedCases = new Set(visibleCases().map(function (entry) { return entry.key; }));
+    if (!selectedCases.size) { selectedCases.add(currentKey); }
+    renderGroupList();
+    renderCaseList();
+    refresh();
+  });
+  $("open-selected-group").addEventListener("click", function () {
+    var selected = Array.from(selectedGroups);
+    if (!selected.length && currentGroup) { selected = [currentGroup]; }
+    var group = plotGroups.filter(function (entry) { return entry.name === selected[0]; })[0];
+    if (group && group.href) { window.location.href = group.href; }
+  });
+  $("select-lineage").addEventListener("click", function () {
+    loadPlotGroups(fileSelect.value).then(loadLineage).then(function (payload) {
+      var refs = (payload && payload.refs) ? payload.refs : [];
+      if (!refs.length || refs.length === 1) {
+        var notes = payload && payload.notes ? payload.notes : [];
+        setStatus(notes[0] || "no lineage sequence found", true);
+        return;
+      }
+      selectedCases = new Set();
+      selectedGroups = new Set();
+      refs.forEach(function (key) {
+        var entry = plotCases.filter(function (item) { return item.key === key; })[0];
+        if (!entry) { return; }
+        selectedCases.add(key);
+        selectedGroups.add(entry.group);
+      });
+      if (!selectedCases.size) {
+        setStatus("lineage cases have no plottable " + fileSelect.value + " output", true);
+        selectedCases.add(currentKey);
+      }
+      renderGroupList();
+      renderCaseList();
+      refresh();
+    }).catch(function (err) {
+      setStatus("lineage error: " + err.message, true);
+    });
+  });
+  $("select-current-case").addEventListener("click", function () {
+    selectedCases = new Set([currentKey]);
+    renderCaseList();
+    refresh();
+  });
+  $("select-all-cases").addEventListener("click", function () {
+    selectedCases = new Set(visibleCases().map(function (entry) { return entry.key; }));
+    if (!selectedCases.size) { selectedCases.add(currentKey); }
+    renderCaseList();
+    refresh();
+  });
+
+  // ----- Wiring -----------------------------------------------------------
+  function onFileChange() {
+    syncResultView();
+    sequenceTimeline = null;
+    if (isSystemProfileMode()) { delete timeSlider.dataset.touched; }
+    var file = fileSelect.value;
+    updatePplVisibility();
+    Promise.all([loadCatalog(file), loadPlotGroups(file), loadGraph()]).then(function (items) {
+      var cat = items[0];
+      var graph = items[2];
+      if (graph && !graphSelectionApplied) {
+        graphSelectionApplied = true;
+        applyGraphSelection(graph.default_selection);
+      }
+      if (file === "ppl") { configurePplControls(cat); }
+      ensureDefaultSelection(cat);
+      renderVarList(cat);
+      refresh();
+    }).catch(function (err) {
+      setStatus("catalog error: " + err.message, true);
+    });
+  }
+
+  fileSelect.addEventListener("change", onFileChange);
+  if (resultViewSelect) {
+    resultViewSelect.addEventListener("change", onFileChange);
+  }
+  if (yScaleStaticEl) {
+    yScaleStaticEl.addEventListener("change", refresh);
+  }
+  kindSelect.addEventListener("change", function () {
+    sequenceTimeline = null;
+    if (isSystemProfileMode()) { delete timeSlider.dataset.touched; }
+    updatePplVisibility();
+    var cat = catalogs[fileSelect.value];
+    if (cat && fileSelect.value === "ppl") { configurePplControls(cat); }
+    ensureDefaultSelection(cat);
+    renderVarList(cat);
+    refresh();
+  });
+  $("select-all").addEventListener("click", function () {
+    var cat = catalogs[fileSelect.value];
+    if (!cat) { return; }
+    var sel = getSelection();
+    if (isSystemProfileMode()) {
+      (cat.system_variables || []).forEach(function (v) { sel.add(v.name); });
+    } else {
+      cat.variables.forEach(function (v) { sel.add(v.index); });
+    }
+    renderVarList(cat); refresh();
+  });
+  $("clear-all").addEventListener("click", function () {
+    getSelection().clear();
+    renderVarList(catalogs[fileSelect.value]); refresh();
+  });
+  timeSlider.addEventListener("input", function () {
+    timeSlider.dataset.touched = "1";
+    var cat = catalogs[fileSelect.value];
+    if (cat) {
+      timeValue.textContent = isSystemProfileMode()
+        ? "idx " + timeSlider.value
+        : formatTime(cat, +timeSlider.value);
+    }
+    if (kindSelect.value === "profile" || kindSelect.value === "system-profile") { refresh(); }
+  });
+  pointSlider.addEventListener("input", function () {
+    var cat = catalogs[fileSelect.value];
+    if (cat) { pointValue.textContent = formatPoint(cat, cat.variables[0], +pointSlider.value); }
+    if (kindSelect.value === "trace") { refresh(); }
+  });
+
+  // Kick off
+  syncResultView();
+  if (fileSelect.options.length) {
+    loadCatalog(fileSelect.value).then(function (cat) {
+      // Auto-select the first variable so the user sees something immediately.
+      if (cat.variables.length) { getSelection().add(cat.variables[0].index); }
+      onFileChange();
+    });
+  } else {
+    setStatus("no plottable files found", true);
+  }
+})();
+</script>
+
+{% endif %}
+
+{% endblock %}

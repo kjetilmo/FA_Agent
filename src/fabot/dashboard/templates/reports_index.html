@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Reports - FA Bot dashboard{% endblock %}
+{% block content %}
+
+<section class="results-head">
+  <div class="results-head-main">
+    <h1>Reports</h1>
+    <p class="meta">Markdown reports and project documents rendered from <code>runs/</code>.</p>
+  </div>
+  {% if show_stale %}
+  <a class="results-toggle" href="/reports">Hide stale/archive</a>
+  {% else %}
+  <a class="results-toggle" href="/reports?show_stale=1">Show stale/archive</a>
+  {% endif %}
+</section>
+
+{% if projects %}
+<div class="report-project-list">
+  {% for project in projects %}
+  <article class="report-project-card">
+    <div class="report-card-head">
+      <div>
+        <h2><a href="{{ project.href }}"><code>{{ project.name }}</code></a></h2>
+        {% if project.description %}<p class="report-card-note">{{ project.description }}</p>{% endif %}
+        {% if project.hidden and project.hidden.total and not show_stale %}<p class="report-card-note">{{ project.hidden.total }} stale/archive report item{% if project.hidden.total != 1 %}s{% endif %} hidden.</p>{% endif %}
+      </div>
+      <span class="report-state {% if project.has_report %}published{% else %}missing{% endif %}">
+        {% if project.has_report %}project report{% else %}no project report{% endif %}
+      </span>
+    </div>
+
+    <div class="report-doc-actions">
+      <a class="report-action" href="{{ project.href }}">Open project report</a>
+      {% for doc in project.documents %}
+        {% if doc.rel_path != 'report.md' %}<a class="report-action secondary" href="{{ doc.href }}">{{ doc.label }}</a>{% endif %}
+      {% endfor %}
+    </div>
+
+    {% if project.scopes %}
+    <div class="report-scope-list">
+      <div class="report-scope-header">
+        <span>Scope</span>
+        <span>Recipe</span>
+        <span>Status</span>
+        <span>Report</span>
+      </div>
+      {% for scope in project.scopes %}
+      <div class="report-scope-row">
+        <div class="report-scope-main">
+          <span class="report-scope-name">{{ scope.name }}</span>
+          {% if scope.relevance and scope.relevance.state != 'current' %}<span class="report-state relevance-{{ scope.relevance.state }}">{{ scope.relevance.state }}</span>{% endif %}
+          {% if scope.goal %}<span class="report-card-note">{{ scope.goal }}</span>{% endif %}
+          {% if scope.summary %}<span class="report-card-note">{{ scope.summary }}</span>{% endif %}
+        </div>
+        <span>{% if scope.recipe %}{{ scope.recipe }}{% else %}<span class="dim">-</span>{% endif %}</span>
+        <span>{% if scope.status %}{{ scope.status }}{% else %}<span class="dim">-</span>{% endif %}</span>
+        <div class="report-scope-docs">
+          {% if scope.primary_document %}
+            <a href="{{ scope.primary_document.href }}">{{ scope.primary_document.label }}</a>
+            {% if not scope.has_report %}<span class="report-micro-state">report not published</span>{% endif %}
+          {% elif scope.supporting_documents %}
+            <span class="dim">report not published</span>
+          {% else %}
+            <span class="dim">report not published</span>
+          {% endif %}
+          {% if scope.supporting_documents %}
+            <span class="report-supporting-links">
+              {% for doc in scope.supporting_documents %}
+                <a href="{{ doc.href }}">{{ doc.label }}</a>
+              {% endfor %}
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No scope documents found.</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No project reports or documents found under <code>{{ runs_root }}</code>.</p>
+{% endif %}
+
+{% endblock %}

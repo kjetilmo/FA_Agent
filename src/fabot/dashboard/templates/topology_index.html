@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Topology viewer{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Topology viewer</h2>
+  {% if projects %}
+  <p>Drag nodes in the browser; the layout autosaves and the static PNG regenerates server-side. No file juggling.</p>
+  <table class="waves">
+    <thead><tr><th>Project</th><th>Basis files</th></tr></thead>
+    <tbody>
+    {% for p in projects %}
+      <tr>
+        <td><code>{{ p.name }}</code></td>
+        <td>
+          {% for b in p.bases %}
+            <a href="/topology/{{ p.name | urlencode }}?basis={{ b | urlencode }}"><code>{{ b }}</code></a>{% if not loop.last %} · {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No projects with <code>basis/base-case*.json</code> found under <code>{{ runs_root }}</code>.</p>
+  {% endif %}
+</section>
+{% endblock %}

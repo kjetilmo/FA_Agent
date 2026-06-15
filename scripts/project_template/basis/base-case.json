@@ -1,0 +1,27 @@
+{
+  "_comment": "Project basis seed. Copy and adapt for a new project. The fluid_path must point at runs/<project>/basis/pvt/<fluid>.tab so the project is self-contained. All other fields follow the standard CaseSpec schema (see fa-tool-reference.instructions.md).",
+  "name": "base-case",
+  "fluid_path": "C:/sources/FA Bot v2/runs/<project>/basis/pvt/<fluid>.tab",
+  "end_time_s": 600,
+  "network": {
+    "branches": [],
+    "nodes": [],
+    "connections": [],
+    "sources": []
+  },
+  "scalars": [
+    {"name": "p_in",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out", "variable": "PT", "location": "outlet"},
+    {"name": "t_in",  "variable": "TM", "location": "inlet"},
+    {"name": "t_out", "variable": "TM", "location": "outlet"}
+  ],
+  "profiles": [
+    {"name": "p_profile", "variable": "PT"},
+    {"name": "t_profile", "variable": "TM"},
+    {"name": "hol_profile", "variable": "HOL"}
+  ],
+  "trends": [
+    {"name": "p_in_t",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out_t", "variable": "PT", "location": "outlet"}
+  ]
+}

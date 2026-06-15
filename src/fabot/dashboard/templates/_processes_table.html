@@ -1,0 +1,35 @@
+{% if process_rows %}
+<table class="procs">
+  <thead>
+    <tr><th>PID</th><th>name</th><th>CPU %</th><th>RSS</th><th>progress</th><th>workdir</th><th>started</th></tr>
+  </thead>
+  <tbody>
+    {% for row in process_rows %}
+    {% set p = row.proc %}
+    <tr>
+      <td>{{ p.pid }}</td>
+      <td><code>{{ p.name }}</code></td>
+      <td>{{ '%.1f' % p.cpu_percent }}</td>
+      <td>{{ '%.0f' % p.memory_mb }} MiB</td>
+      <td class="proc-progress">
+        {% if row.olga_pct is not none %}
+        <div class="bar" title="OLGA: {{ row.olga_pct | round(1) }}% of simulation completed">
+          <div class="bar-fill" style="width: {{ row.olga_pct | round(1) }}%"></div>
+          <span class="bar-label">{{ row.olga_pct | round(0) | int }}%</span>
+        </div>
+        {% else %}<span class="dim">—</span>{% endif %}
+      </td>
+      <td>
+        {% if row.case_href %}<a href="{{ row.case_href }}"><code>{{ p.workdir }}</code></a>
+        {% elif p.workdir %}<code>{{ p.workdir }}</code>
+        {% elif p.cwd %}<code class="dim">{{ p.cwd }}</code>
+        {% else %}—{% endif %}
+      </td>
+      <td>{{ p.started_at | timestamp }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty dim">No live OLGA processes.</p>
+{% endif %}

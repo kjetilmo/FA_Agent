@@ -1,0 +1,56 @@
+﻿{
+  "name": "example-case",
+  "network": {
+    "branches": [
+      {
+        "name": "trunk",
+        "pipes": [
+          {
+            "length_m": 2000.0,
+            "inner_diameter_m": 0.2,
+            "wall_thickness_m": 0.012,
+            "roughness_m": 5e-5,
+            "inclination_deg": 0.0,
+            "u_value_W_m2K": 5.0,
+            "ambient_temperature_C": 4.0
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {"name": "src", "kind": "closed"},
+      {"name": "sink", "kind": "pressure", "pressure_pa": 5000000.0, "temperature_C": 20.0}
+    ],
+    "connections": [
+      {"node": "src",  "endpoints": [{"branch": "trunk", "terminal": "inlet"}]},
+      {"node": "sink", "endpoints": [{"branch": "trunk", "terminal": "outlet"}]}
+    ],
+    "sources": [
+      {
+        "kind": "massflow",
+        "name": "inlet_well",
+        "location": "BRANCH-trunk:PIPE-1:1",
+        "mass_flow_kg_s": 5.0,
+        "temperature_C": 60.0,
+        "gas_mass_fraction": 0.5
+      }
+    ]
+  },
+  "fluid_path": "C:\\sources\\FA Bot v2\\examples\\BasicCase\\3phase.tab",
+  "end_time_s": 600.0,
+  "scalars": [
+    {"name": "p_in",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out", "variable": "PT", "location": "outlet"},
+    {"name": "t_in",  "variable": "TM", "location": "inlet"},
+    {"name": "t_out", "variable": "TM", "location": "outlet"}
+  ],
+  "profiles": [
+    {"name": "p_along",   "variable": "PT"},
+    {"name": "t_along",   "variable": "TM"},
+    {"name": "hol_along", "variable": "HOL"}
+  ],
+  "trends": [
+    {"name": "p_in_t",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out_t", "variable": "PT", "location": "outlet"}
+  ]
+}

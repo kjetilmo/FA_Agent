@@ -1,0 +1,51 @@
+{
+  "name": "example-cooldown",
+  "pipes": [
+    {
+      "length_m": 2000.0,
+      "inner_diameter_m": 0.2,
+      "wall_thickness_m": 0.012,
+      "roughness_m": 5e-5,
+      "inclination_deg": 0.0,
+      "u_value_W_m2K": 5.0,
+      "ambient_temperature_C": 4.0
+    }
+  ],
+  "fluid_path": "C:\\sources\\FA Bot v2\\examples\\BasicCase\\3phase.tab",
+  "boundary": {
+    "inlet_mass_flow_kg_s": 5.0,
+    "inlet_temperature_C": 60.0,
+    "inlet_gas_mass_fraction": 0.5,
+    "outlet_pressure_pa": 5000000.0
+  },
+  "end_time_s": 7200.0,
+  "scalars": [
+    {"name": "p_in", "variable": "PT", "location": "inlet"},
+    {"name": "t_out", "variable": "TM", "location": "outlet"}
+  ],
+  "profiles": [
+    {"name": "t_along", "variable": "TM"},
+    {"name": "hol_along", "variable": "HOL"}
+  ],
+  "trends": [
+    {"name": "t_out_t", "variable": "TM", "location": "outlet"},
+    {"name": "p_in_t", "variable": "PT", "location": "inlet"}
+  ],
+  "transient": {
+    "schedule": [
+      {"time_s": 0.0},
+      {"time_s": 300.0, "inlet_mass_flow_kg_s": 0.0},
+      {"time_s": 7200.0}
+    ],
+    "kpis": [
+      {
+        "name": "time_to_hydrate_threshold",
+        "variable": "TM",
+        "location": "outlet",
+        "threshold": 20.0,
+        "direction": "below"
+      }
+    ],
+    "profile_snapshots_s": [0.0, 600.0, 1800.0, 3600.0, 7200.0]
+  }
+}

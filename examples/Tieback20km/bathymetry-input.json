@@ -1,0 +1,12 @@
+{
+  "_comment": "Linear 2-point seabed: 300 m water depth at the wellhead (km 0) rising to 200 m at the riser base (km 20). Replace with a real survey for sizing/slug studies. Riser is NOT included — append a 240 m vertical PipeSpec (inclination_deg=90, length_m=240) to the pipes list returned by process-bathymetry.",
+  "distance_m": [0.0, 20000.0],
+  "elevation_m": [-300.0, -200.0],
+  "inner_diameter_m": 0.254,
+  "wall_thickness_m": 0.018,
+  "roughness_m": 5e-5,
+  "u_value_W_m2K": 2.5,
+  "ambient_temperature_C": 4.0,
+  "smoothing_window_m": 100,
+  "segment_target_length_m": 500
+}

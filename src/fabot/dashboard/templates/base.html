@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{% block title %}FA Bot dashboard{% endblock %}</title>
+  <script>
+    // Pre-paint theme bootstrap (must run before stylesheet applies).
+    // Default = dark; persists per-browser in localStorage.
+    (function () {
+      try {
+        var t = localStorage.getItem('fabot-theme');
+        if (t !== 'light' && t !== 'dark') { t = 'dark'; }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/alpine.min.js" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">FA Bot dashboard</a>
+    <a href="/" class="nav-link">simulations</a>
+    <a href="/results" class="nav-link">results</a>
+    <a href="/reports" class="nav-link">reports</a>
+    <span class="runs-root" title="{{ runs_root }}">runs: <code>{{ runs_root }}</code></span>
+    <button type="button" id="theme-toggle" class="theme-toggle"
+            aria-label="Toggle dark/light theme" title="Toggle dark/light theme">☾</button>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="bottombar">
+    <span>local-only · spectator mode</span>
+  </footer>
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      if (!btn) { return; }
+      function sync() {
+        var t = document.documentElement.getAttribute('data-theme') || 'dark';
+        btn.textContent = (t === 'dark') ? '☾' : '☀';
+        btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+      }
+      sync();
+      btn.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        var next = (cur === 'dark') ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('fabot-theme', next); } catch (e) { /* ignore */ }
+        sync();
+      });
+    })();
+  </script>
+</body>
+</html>

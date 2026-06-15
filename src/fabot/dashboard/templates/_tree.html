@@ -1,0 +1,194 @@
+{# Hierarchical projects/scopes/waves/cases tree (Phase 4B).
+   Auto-refreshes every 2 s while the tab is visible. #}
+{% macro status_counts(counts) -%}
+<span class="tree-count tree-col-ok status-ok" title="ok cases" aria-label="{{ counts.ok }} ok cases">{{ counts.ok }}</span>
+<span class="tree-count tree-col-failed status-failed" title="failed cases" aria-label="{{ counts.failed }} failed cases">{{ counts.failed }}</span>
+<span class="tree-count tree-col-running status-running" title="running cases" aria-label="{{ counts.running }} running cases">{{ counts.running }}</span>
+<span class="tree-count tree-col-queued status-queued" title="queued cases" aria-label="{{ counts.queued }} queued cases">{{ counts.queued }}</span>
+<span class="tree-count tree-col-total tree-total" title="total cases" aria-label="{{ counts.total }} total cases">{{ counts.total }}</span>
+{%- endmacro %}
+{% macro relevance_chip(relevance) -%}
+{% if relevance and relevance.state != 'current' %}
+<span class="relevance-chip {{ relevance.css_class }}" title="{{ relevance.reason or relevance.state }}">{{ relevance.state }}</span>
+{% endif %}
+{%- endmacro %}
+<div id="tree-panel"
+     hx-get="/tree{% if show_stale %}?show_stale=1{% endif %}"
+     hx-trigger="every 2s [document.visibilityState === 'visible']"
+     hx-swap="outerHTML"
+     hx-sync="this:replace">
+  <div class="tree-toolbar">
+    <span class="tree-toolbar-note">
+      {% set ns = namespace(hidden=0, hidden_cases=0) %}
+      {% for p in projects %}
+        {% set ns.hidden = ns.hidden + p.hidden.total %}
+        {% set ns.hidden_cases = ns.hidden_cases + p.hidden.cases %}
+      {% endfor %}
+      {% if ns.hidden %}{{ ns.hidden }} stale/archive item{% if ns.hidden != 1 %}s{% endif %} hidden{% if ns.hidden_cases %}; {{ ns.hidden_cases }} case{% if ns.hidden_cases != 1 %}s{% endif %} out of view{% endif %}{% else %}No stale/archive items hidden{% endif %}
+    </span>
+    {% if show_stale %}
+    <a class="tree-toggle" href="/">Hide stale/archive</a>
+    {% else %}
+    <a class="tree-toggle" href="/?show_stale=1">Show stale/archive</a>
+    {% endif %}
+  </div>
+{% if projects %}
+  <div class="tree-header" aria-hidden="true">
+    <span></span>
+    <span class="tree-heading-name">Study</span>
+    <span class="tree-heading-kind">Kind</span>
+    <span class="tree-heading-state">State</span>
+    <span class="tree-heading-count tree-col-ok">OK</span>
+    <span class="tree-heading-count tree-col-failed">Fail</span>
+    <span class="tree-heading-count tree-col-running">Run</span>
+    <span class="tree-heading-count tree-col-queued">Queued</span>
+    <span class="tree-heading-count tree-col-total">Total</span>
+  </div>
+  {% for p in projects %}
+  <details class="tree-project" data-tree-key="project:{{ p.name }}" open>
+    <summary>
+      <span class="tree-summary-main">
+        <span class="tree-name">{{ p.name }}</span>
+        <a class="tree-doc-link" href="{{ p.report_href }}">report</a>
+        {% if p.description %}<span class="tree-desc">{{ p.description }}</span>{% endif %}
+        {% if p.hidden.total %}<span class="tree-hidden-note">{{ p.hidden.total }} hidden</span>{% endif %}
+      </span>
+      <span class="tree-summary-kind">project</span>
+      <span class="tree-summary-state"><span class="dim">—</span></span>
+      {{ status_counts(p.counts) }}
+    </summary>
+    {% for s in p.scopes %}
+    <details class="tree-scope{% if s.relevance.hidden %} relevance-hidden{% endif %}" data-tree-key="scope:{{ s.scope_key }}" open>
+      <summary>
+        <span class="tree-summary-main">
+          <span class="tree-name">{{ s.name }}</span>
+          {{ relevance_chip(s.relevance) }}
+          {% if s.report %}<a class="tree-doc-link" href="{{ s.report.href }}">{{ s.report.label }}</a>{% endif %}
+          {% if s.goal %}<span class="tree-desc">{{ s.goal }}</span>{% endif %}
+          {% if s.hidden.total %}<span class="tree-hidden-note">{{ s.hidden.total }} hidden</span>{% endif %}
+        </span>
+        <span class="tree-summary-kind">{% if s.recipe %}recipe {{ s.recipe }}{% else %}<span class="dim">—</span>{% endif %}</span>
+        <span class="tree-summary-state">{% if s.status %}{{ s.status }}{% else %}<span class="dim">—</span>{% endif %}</span>
+        {{ status_counts(s.counts) }}
+      </summary>
+      {% for w in s.waves %}
+      <details class="tree-wave{% if w.relevance.hidden %} relevance-hidden{% endif %}" data-tree-key="wave:{{ w.wave_key }}"{% if w.counts.running or w.counts.failed or w.counts.queued %} open{% endif %}>
+        <summary>
+          <span class="tree-summary-main">
+            <span class="tree-name">{{ w.name }}</span>
+            {{ relevance_chip(w.relevance) }}
+            {% if w.parent_wave_key %}
+            <span class="tree-desc">↳ chained from <code>{{ w.parent_wave_key }}</code></span>
+            {% endif %}
+            {% if w.relevance.superseded_by %}
+            <span class="tree-desc">superseded by <code>{{ w.relevance.superseded_by | join(', ') }}</code></span>
+            {% endif %}
+          </span>
+          <span class="tree-summary-kind">{% if w.kind %}{{ w.kind }}{% else %}<span class="dim">—</span>{% endif %}</span>
+          <span class="tree-summary-state"><span class="dim">—</span></span>
+          {{ status_counts(w.counts) }}
+        </summary>
+        {% if w.cases %}
+        <div class="tree-table-wrap">
+          <table class="tree-case-table" aria-label="cases in {{ w.name }}">
+            <thead>
+              <tr>
+                <th scope="col" class="tree-col-status">Status</th>
+                <th scope="col" class="tree-col-case">Case</th>
+                <th scope="col" class="tree-col-mode">Mode</th>
+                <th scope="col" class="tree-col-started">Started</th>
+                <th scope="col" class="tree-col-duration">Duration</th>
+                <th scope="col" class="tree-col-progress">Progress</th>
+                <th scope="col" class="tree-col-lineage">Lineage</th>
+                <th scope="col" class="tree-col-notes">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in w.cases %}
+              <tr class="tree-case row-{{ r.status }}">
+                <td><span class="status status-{{ r.status }}">{{ r.status }}</span></td>
+                <td>
+                  <a class="tree-case-name"
+                     href="/cases/{% if r.slug %}{{ r.slug }}/{% endif %}{{ r.name }}">{{ r.name }}</a>
+                </td>
+                <td class="tree-case-mode">
+                  {% if r.mode %}{{ r.mode }}{% else %}<span class="dim">—</span>{% endif %}
+                </td>
+                <td class="tree-case-time">
+                  {% if r.started_at is not none %}{{ r.started_at | timestamp }}{% else %}<span class="dim">—</span>{% endif %}
+                </td>
+                <td class="tree-case-duration">
+                  {% if r.status == 'running' and r.progress %}
+                    {{ r.progress.elapsed_s | duration }}
+                  {% elif r.duration_s is not none %}
+                    {{ r.duration_s | duration }}
+                  {% else %}
+                    <span class="dim">—</span>
+                  {% endif %}
+                </td>
+                <td class="tree-case-progress">
+                  {% if r.status == 'running' and r.progress and (r.progress.olga_pct is not none or r.progress.expected_s is not none) %}
+                  <div class="bar tree-bar"
+                       title="{% if r.progress.source == 'olga' %}OLGA: {{ r.progress.olga_pct | round(1) }}% of simulation completed{% else %}estimated from sibling-case durations{% endif %}">
+                    <div class="bar-fill{% if r.progress.source != 'olga' %} bar-fill-estimated{% endif %}" style="width: {{ (100 * r.progress.fraction) | round(1) }}%"></div>
+                    <span class="bar-label">{{ (100 * r.progress.fraction) | round(0) | int }}%{% if r.progress.source != 'olga' %} ~{% endif %}</span>
+                  </div>
+                  {% elif r.status == 'running' %}
+                  <span class="dim">running</span>
+                  {% elif r.status == 'ok' %}
+                  <span class="dim">complete</span>
+                  {% else %}
+                  <span class="dim">—</span>
+                  {% endif %}
+                </td>
+                <td class="tree-case-lineage">
+                  {% if r.restart_parent %}
+                  <div class="tree-lineage">
+                    continues
+                    {% if r.restart_parent.case_key %}
+                    <a href="/cases/{{ r.restart_parent.case_key }}">{{ r.restart_parent.name }}</a>
+                    {% else %}
+                    <code>{{ r.restart_parent.name }}</code>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                  {% if r.restart_children %}
+                  <div class="tree-lineage">
+                    continued by
+                    {% for c in r.restart_children %}
+                      {% if c.case_key %}
+                      <a href="/cases/{{ c.case_key }}">{{ c.name }}</a>
+                      {% else %}
+                      <code>{{ c.name }}</code>
+                      {% endif %}
+                      {%- if not loop.last %}, {% endif -%}
+                    {% endfor %}
+                  </div>
+                  {% endif %}
+                  {% if not r.restart_parent and not r.restart_children %}<span class="dim">—</span>{% endif %}
+                </td>
+                <td class="tree-case-notes">
+                  {% if r.error %}<span class="error">{{ r.error }}</span>{% else %}<span class="dim">—</span>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="empty">No cases.</p>
+        {% endif %}
+      </details>
+      {% else %}
+      <p class="empty">No waves yet.</p>
+      {% endfor %}
+    </details>
+    {% else %}
+    <p class="empty">No scopes yet.</p>
+    {% endfor %}
+  </details>
+  {% endfor %}
+{% else %}
+<p class="empty">No projects yet. Run <code>fabot scope open …</code> to start one.</p>
+{% endif %}
+</div>

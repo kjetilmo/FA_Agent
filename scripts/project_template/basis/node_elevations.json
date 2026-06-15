@@ -1,0 +1,4 @@
+{
+  "_comment": "OPTIONAL — MSL-relative elevations [m] for network nodes. Negative = below sea level (water depth, seabed). Positive = above MSL (topsides). When present, the dashboard uses these to anchor the per-branch profile Y-axis to MSL=0 and draw a depth scale instead of a relative elevation. Delete this file (or this comment + leave nodes empty) if no MSL anchor is available; the dashboard will fall back to relative elevation. Keys must match node names in basis/base-case.json (the network.nodes[].name list). Source the depths from the field layout drawing / structure coordinate sheet.",
+  "nodes": {}
+}

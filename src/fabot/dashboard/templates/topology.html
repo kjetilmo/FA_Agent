@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Topology — {{ project }}{% endblock %}
+{% block head_extra %}
+<script src="/vendor/cytoscape.min.js"></script>
+<style>
+  .topo-toolbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .topo-toolbar .spacer { flex: 1; }
+  .topo-toolbar select, .topo-toolbar button { font-size: 0.9rem; }
+  #cy { width: 100%; height: 600px; border: 1px solid var(--border, #444); background: var(--cy-bg, #fafafa); }
+  [data-theme="dark"] #cy { --cy-bg: #1c1c1c; }
+  .topo-status { font-size: 0.85rem; opacity: 0.75; min-width: 12rem; }
+  .topo-status.saving { color: #c08000; }
+  .topo-status.saved { color: #2a8a2a; }
+  .topo-status.error { color: #c03030; }
+  .topo-png-pane { margin-top: 1rem; }
+  .topo-png-pane img { max-width: 100%; border: 1px solid var(--border, #444); }
+</style>
+{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Topology — <code>{{ project }}</code></h2>
+
+  <div class="topo-toolbar">
+    <label>Basis:
+      <select id="basis-select">
+        {% for b in bases %}
+          <option value="{{ b }}" {% if b == basis %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="button" id="btn-fit">Fit</button>
+    <button type="button" id="btn-relayout">Re-layout</button>
+    <button type="button" id="btn-revert">Revert to default</button>
+    <span class="spacer"></span>
+    <span id="topo-status" class="topo-status">Loading…</span>
+  </div>
+
+  <div id="cy"></div>
+
+  <div class="topo-png-pane">
+    <h3>Static PNG (auto-refreshed on drag)</h3>
+    <p><a id="png-link" href="#">{{ png_rel }}</a></p>
+    <img id="png-img" alt="Topology PNG" />
+  </div>
+</section>
+
+<script>
+(function () {
+  const project = {{ project | tojson }};
+  let basis = {{ basis | tojson }};
+  const cyDiv = document.getElementById('cy');
+  const statusEl = document.getElementById('topo-status');
+  const pngImg = document.getElementById('png-img');
+  const pngLink = document.getElementById('png-link');
+  const select = document.getElementById('basis-select');
+
+  let cy = null;
+  let saveTimer = null;
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'topo-status ' + (cls || '');
+  }
+
+  function pngUrl(mtime) {
+    const v = mtime ? `?v=${Math.round(mtime * 1000)}` : '';
+    return `/topology/${encodeURIComponent(project)}/png?basis=${encodeURIComponent(basis)}${v}`;
+  }
+
+  function refreshPng(mtime) {
+    pngImg.src = pngUrl(mtime);
+    pngLink.href = pngUrl(mtime);
+  }
+
+  function nodesPayload() {
+    // Cytoscape -> matplotlib coords (inverse of _build_cy_elements).
+    const out = {};
+    cy.nodes().forEach((n) => {
+      const data = n.data();
+      if (data.category !== 'node' && data.category !== 'source') return;
+      const p = n.position();
+      out[n.id()] = { x: p.x / 200.0, y: -p.y / 120.0 };
+    });
+    return out;
+  }
+
+  function scheduleSave() {
+    setStatus('Saving…', 'saving');
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 500);
+  }
+
+  async function saveNow() {
+    saveTimer = null;
+    try {
+      const r = await fetch(
+        `/topology/${encodeURIComponent(project)}/layout?basis=${encodeURIComponent(basis)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nodes: nodesPayload() }),
+        }
+      );
+      if (!r.ok) {
+        const t = await r.text();
+        setStatus(`Save failed: ${r.status} ${t}`, 'error');
+        return;
+      }
+      const out = await r.json();
+      setStatus('Saved · PNG refreshed', 'saved');
+      refreshPng(out.png_mtime);
+    } catch (e) {
+      setStatus(`Save failed: ${e}`, 'error');
+    }
+  }
+
+  function buildStyle() {
+    return [
+      { selector: 'node[category="node"]', style: {
+          label: 'data(label)', 'text-wrap': 'wrap', 'text-valign': 'center',
+          'text-halign': 'center', 'font-size': 11, color: '#222',
+          'background-color': '#cce5ff', shape: 'round-rectangle',
+          width: 'label', height: 'label', padding: 8,
+          'border-width': 1, 'border-color': '#3a6090' } },
+      { selector: 'node[kind="closed"]', style: {
+          'background-color': '#f0f0f0', shape: 'ellipse',
+          'border-color': '#888' } },
+      { selector: 'node[kind="junction"]', style: {
+          'background-color': '#ffeebb', shape: 'diamond',
+          'border-color': '#a07020' } },
+      { selector: 'node[category="source"]', style: {
+          label: 'data(label)', 'text-wrap': 'wrap', 'text-valign': 'center',
+          'text-halign': 'center', 'font-size': 10, color: '#fff',
+          'background-color': '#117733', shape: 'triangle',
+          width: 60, height: 60, padding: 4 } },
+      { selector: 'edge[category="branch"]', style: {
+          label: 'data(label)', 'text-wrap': 'wrap', 'font-size': 10,
+          'text-background-color': '#fff', 'text-background-opacity': 0.85,
+          'text-background-padding': 2, color: '#222',
+          width: 2, 'line-color': '#555', 'curve-style': 'bezier',
+          'target-arrow-shape': 'triangle', 'target-arrow-color': '#555' } },
+      { selector: 'edge[category="source-link"]', style: {
+          width: 1.5, 'line-color': '#117733', 'line-style': 'dashed',
+          'target-arrow-shape': 'triangle', 'target-arrow-color': '#117733',
+          'curve-style': 'bezier' } },
+    ];
+  }
+
+  function initCy(payload) {
+    const positionable = payload.elements.filter(
+      (e) => e.data && (e.data.category === 'node' || e.data.category === 'source')
+    );
+    const hasPositions = positionable.length > 0 && positionable.every(
+      (e) => e.position && typeof e.position.x === 'number'
+    );
+    cy = cytoscape({
+      container: cyDiv,
+      elements: payload.elements,
+      style: buildStyle(),
+      layout: hasPositions
+        ? { name: 'preset' }
+        : { name: 'breadthfirst', directed: true, padding: 30, spacingFactor: 1.2 },
+      wheelSensitivity: 0.2,
+    });
+    cy.on('dragfree', 'node', scheduleSave);
+    document.getElementById('btn-fit').onclick = () => cy.fit(undefined, 30);
+    document.getElementById('btn-relayout').onclick = () => {
+      cy.layout({ name: 'breadthfirst', directed: true, padding: 30, spacingFactor: 1.2 }).run();
+      scheduleSave();
+    };
+    document.getElementById('btn-revert').onclick = async () => {
+      if (!confirm('Delete saved layout and regenerate PNG with default placement?')) return;
+      setStatus('Reverting…', 'saving');
+      try {
+        const r = await fetch(
+          `/topology/${encodeURIComponent(project)}/layout?basis=${encodeURIComponent(basis)}`,
+          { method: 'DELETE' }
+        );
+        if (!r.ok) { setStatus(`Revert failed: ${r.status}`, 'error'); return; }
+        const out = await r.json();
+        setStatus('Reverted', 'saved');
+        refreshPng(out.png_mtime);
+        await loadAndRender();
+      } catch (e) { setStatus(`Revert failed: ${e}`, 'error'); }
+    };
+  }
+
+  async function loadAndRender() {
+    setStatus('Loading…');
+    const r = await fetch(
+      `/topology/${encodeURIComponent(project)}/elements?basis=${encodeURIComponent(basis)}`
+    );
+    if (!r.ok) { setStatus(`Load failed: ${r.status}`, 'error'); return; }
+    const payload = await r.json();
+    if (cy) { cy.destroy(); cy = null; }
+    initCy(payload);
+    refreshPng(payload.png_mtime);
+    setStatus(payload.has_saved_layout ? 'Loaded · saved layout' : 'Loaded · default layout');
+  }
+
+  select.addEventListener('change', (e) => {
+    basis = e.target.value;
+    history.replaceState(null, '', `/topology/${encodeURIComponent(project)}?basis=${encodeURIComponent(basis)}`);
+    loadAndRender();
+  });
+
+  loadAndRender();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - Reports - FA Bot dashboard{% endblock %}
+{% block head_extra %}
+{% if plot_assets and plot_assets.plotly %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+{% endif %}
+{% endblock %}
+{% block content %}
+
+<nav class="crumbs">
+  <a href="/reports">reports</a> /
+  <a href="/reports/{{ project }}">{{ project }}</a>
+  {% if rel_path != 'report.md' %} / <code>{{ rel_path }}</code>{% endif %}
+</nav>
+
+<section class="report-view-head">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="meta">
+      project: <code>{{ project }}</code> · document: <code>{{ rel_path }}</code>
+      {% if mtime %} · updated: {{ mtime | timestamp }}{% endif %}
+    </p>
+  </div>
+  <div class="report-doc-actions compact">
+    <a class="report-action secondary" href="/reports">All reports</a>
+    {% if raw_href %}<a class="report-action secondary" href="{{ raw_href }}">Raw Markdown</a>{% endif %}
+  </div>
+</section>
+
+{% if project_summary %}
+<section class="report-doc-strip">
+  {% for doc in project_summary.documents %}
+    <a href="{{ doc.href }}"{% if doc.rel_path == rel_path %} class="active"{% endif %}>{{ doc.label }}</a>
+  {% endfor %}
+  {% for scope in project_summary.scopes %}
+    {% for doc in scope.documents %}
+      {% set is_primary = scope.primary_document and doc.rel_path == scope.primary_document.rel_path %}
+      <a href="{{ doc.href }}"{% if doc.rel_path == rel_path %} class="active"{% endif %}>{% if is_primary %}{{ scope.name }}{% else %}{{ doc.label }}{% endif %}</a>
+    {% endfor %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if relevance and relevance.state != 'current' %}
+<section class="report-relevance-banner relevance-{{ relevance.state }}">
+  <strong>{{ relevance.level }} {{ relevance.state }}</strong>
+  <span><code>{{ relevance.key }}</code>{% if relevance.reason %}: {{ relevance.reason }}{% endif %}</span>
+  {% if relevance.superseded_by %}<span>Superseded by <code>{{ relevance.superseded_by | join(', ') }}</code>.</span>{% endif %}
+</section>
+{% endif %}
+
+{% if missing %}
+<section class="panel report-missing">
+  <h2>Report Not Published</h2>
+  <p>No <code>report.md</code> exists yet for <code>{{ project }}</code>. Scope plans and lessons will appear here as agents write them under the project folder.</p>
+</section>
+{% else %}
+<article class="panel report-content">
+  {{ html | safe }}
+</article>
+
+{% if plot_assets and (plot_assets.plotly or plot_assets.images) %}
+<section class="panel report-plot-gallery">
+  <div class="report-plot-head">
+    <h2>Plot Artifacts</h2>
+    <span class="meta">Adjacent CSV and image artifacts from this report folder.</span>
+  </div>
+
+  {% if plot_assets.plotly %}
+  <div class="report-plotly-list">
+    {% for plot in plot_assets.plotly %}
+    <article class="report-plotly-card" data-plot-url="{{ plot.data_href }}" data-plot-title="{{ plot.label }}">
+      <div class="report-plot-card-head">
+        <h3>{{ plot.label }}</h3>
+        <a href="{{ plot.raw_href }}">CSV</a>
+      </div>
+      <div class="report-plot-controls">
+        <label>X <select data-role="x"></select></label>
+        <label>Y <select data-role="y"></select></label>
+        <label>Group <select data-role="group"></select></label>
+      </div>
+      <div class="report-plot-status">loading...</div>
+      <div class="report-plot-target"></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if plot_assets.images %}
+  <div class="report-image-grid">
+    {% for image in plot_assets.images %}
+    <figure>
+      <a href="{{ image.href }}"><img src="{{ image.href }}" alt="{{ image.label }}" loading="lazy"></a>
+      <figcaption>{{ image.label }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+
+{% if plot_assets and plot_assets.plotly %}
+<script>
+(function () {
+  function asNumber(value) {
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  }
+
+  function cleanLabel(name) {
+    return String(name || "")
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function selectOption(select, value) {
+    Array.from(select.options).forEach(function (option) {
+      option.selected = option.value === value;
+    });
+  }
+
+  function addOptions(select, columns, includeNone, numericOnly) {
+    select.innerHTML = "";
+    if (includeNone) {
+      var empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "none";
+      select.appendChild(empty);
+    }
+    columns.forEach(function (column) {
+      if (numericOnly && !column.numeric) { return; }
+      var option = document.createElement("option");
+      option.value = column.name;
+      option.textContent = cleanLabel(column.name);
+      select.appendChild(option);
+    });
+  }
+
+  function preferred(columns, patterns, fallback) {
+    for (var i = 0; i < patterns.length; i += 1) {
+      var pattern = patterns[i];
+      var found = columns.find(function (column) { return pattern.test(column.name); });
+      if (found) { return found.name; }
+    }
+    return fallback ? fallback.name : "";
+  }
+
+  function defaults(columns) {
+    var numeric = columns.filter(function (column) { return column.numeric; });
+    var x = preferred(
+      numeric,
+      [/^u(_|$)/i, /time/i, /distance/i, /rate/i, /flow/i, /^p(_|$)/i],
+      numeric[0]
+    );
+    var yCandidates = numeric.filter(function (column) {
+      return column.name !== x && !/(water[_-]?cut|\bwc\b|case[_-]?index|^index$)/i.test(column.name);
+    });
+    var y = preferred(
+      yCandidates,
+      [/t[_-]?out/i, /arrival.*t/i, /margin/i, /heat[_-]?loss/i, /pressure/i, /hol/i],
+      yCandidates[0] || numeric.find(function (column) { return column.name !== x; })
+    );
+    var groupCandidates = columns.filter(function (column) {
+      return column.name !== x && column.name !== y && column.unique_count > 1 && column.unique_count <= 20;
+    });
+    var group = preferred(
+      groupCandidates,
+      [/water[_-]?cut/i, /\bwc\b/i, /scenario/i, /status/i, /group/i],
+      groupCandidates[0]
+    );
+    return { x: x, y: y, group: group };
+  }
+
+  function groupedRows(rows, groupColumn) {
+    if (!groupColumn) { return [{ name: "", rows: rows }]; }
+    var groups = new Map();
+    rows.forEach(function (row) {
+      var key = row[groupColumn];
+      var label = key === null || key === undefined || key === "" ? "blank" : String(key);
+      if (!groups.has(label)) { groups.set(label, []); }
+      groups.get(label).push(row);
+    });
+    return Array.from(groups.entries()).map(function (entry) {
+      return { name: cleanLabel(groupColumn) + " " + entry[0], rows: entry[1] };
+    });
+  }
+
+  function render(card, payload) {
+    var xSelect = card.querySelector('[data-role="x"]');
+    var ySelect = card.querySelector('[data-role="y"]');
+    var groupSelect = card.querySelector('[data-role="group"]');
+    var target = card.querySelector(".report-plot-target");
+    var status = card.querySelector(".report-plot-status");
+    var xColumn = xSelect.value;
+    var yColumn = ySelect.value;
+    var groupColumn = groupSelect.value;
+    if (!xColumn || !yColumn) {
+      status.textContent = "choose x and y columns";
+      Plotly.purge(target);
+      return;
+    }
+    var traces = groupedRows(payload.rows, groupColumn).map(function (group) {
+      var points = group.rows
+        .map(function (row) { return { x: row[xColumn], y: asNumber(row[yColumn]) }; })
+        .filter(function (point) { return point.x !== null && point.x !== undefined && point.y !== null; });
+      if (points.every(function (point) { return typeof point.x === "number"; })) {
+        points.sort(function (a, b) { return a.x - b.x; });
+      }
+      return {
+        type: "scatter",
+        mode: "lines+markers",
+        name: group.name || cleanLabel(yColumn),
+        x: points.map(function (point) { return point.x; }),
+        y: points.map(function (point) { return point.y; }),
+      };
+    }).filter(function (trace) { return trace.x.length > 0; });
+    var title = card.getAttribute("data-plot-title") || payload.title;
+    Plotly.react(target, traces, {
+      title: { text: title, font: { size: 14 } },
+      margin: { l: 60, r: 24, t: 48, b: 56 },
+      xaxis: { title: cleanLabel(xColumn), automargin: true },
+      yaxis: { title: cleanLabel(yColumn), automargin: true },
+      legend: { orientation: "h", y: -0.22 },
+    }, { responsive: true, displaylogo: false });
+    status.textContent = payload.row_count + " row(s)" + (payload.truncated ? " · truncated" : "");
+  }
+
+  function init(card) {
+    var url = card.getAttribute("data-plot-url");
+    var status = card.querySelector(".report-plot-status");
+    fetch(url).then(function (response) {
+      if (!response.ok) { throw new Error(response.status + " " + response.statusText); }
+      return response.json();
+    }).then(function (payload) {
+      var xSelect = card.querySelector('[data-role="x"]');
+      var ySelect = card.querySelector('[data-role="y"]');
+      var groupSelect = card.querySelector('[data-role="group"]');
+      addOptions(xSelect, payload.columns, false, false);
+      addOptions(ySelect, payload.columns, false, true);
+      addOptions(groupSelect, payload.columns, true, false);
+      var chosen = defaults(payload.columns);
+      selectOption(xSelect, chosen.x);
+      selectOption(ySelect, chosen.y);
+      selectOption(groupSelect, chosen.group);
+      [xSelect, ySelect, groupSelect].forEach(function (select) {
+        select.addEventListener("change", function () { render(card, payload); });
+      });
+      render(card, payload);
+    }).catch(function (error) {
+      status.textContent = "plot failed: " + error.message;
+      status.classList.add("error");
+    });
+  }
+
+  document.querySelectorAll(".report-plotly-card").forEach(init);
+})();
+</script>
+{% endif %}
+
+{% endblock %}

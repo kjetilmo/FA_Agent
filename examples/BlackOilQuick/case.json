@@ -1,0 +1,64 @@
+{
+  "name": "BlackOilQuick",
+  "network": {
+    "branches": [
+      {
+        "name": "trunk",
+        "pipes": [
+          {
+            "length_m": 2000.0,
+            "inner_diameter_m": 0.2032,
+            "wall_thickness_m": 0.012,
+            "roughness_m": 5e-05,
+            "inclination_deg": 0.0,
+            "u_value_W_m2K": 5.0,
+            "ambient_temperature_C": 4.0,
+            "section_length_m": 200.0
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {"name": "inlet",  "kind": "closed"},
+      {"name": "outlet", "kind": "pressure", "pressure_pa": 5000000.0, "temperature_C": 20.0}
+    ],
+    "connections": [
+      {"node": "inlet",  "endpoints": [{"branch": "trunk", "terminal": "inlet"}]},
+      {"node": "outlet", "endpoints": [{"branch": "trunk", "terminal": "outlet"}]}
+    ],
+    "sources": [
+      {
+        "kind": "massflow",
+        "name": "well1",
+        "location": "BRANCH-trunk:PIPE-1:1",
+        "mass_flow_kg_s": 5.0,
+        "temperature_C": 60.0,
+        "gas_mass_fraction": 0.0
+      }
+    ]
+  },
+  "fluid": {
+    "kind": "blackoil",
+    "label": "MediumBlackoil",
+    "regime": "oil",
+    "oil_specific_gravity": 0.876,
+    "gas_specific_gravity": 0.75,
+    "gor_Sm3_Sm3": 150.0
+  },
+  "end_time_s": 600.0,
+  "scalars": [
+    {"name": "p_in",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out", "variable": "PT", "location": "outlet"},
+    {"name": "t_in",  "variable": "TM", "location": "inlet"},
+    {"name": "t_out", "variable": "TM", "location": "outlet"}
+  ],
+  "profiles": [
+    {"name": "p_profile", "variable": "PT"},
+    {"name": "t_profile", "variable": "TM"},
+    {"name": "h_profile", "variable": "HOL"}
+  ],
+  "trends": [
+    {"name": "p_in_t",  "variable": "PT", "location": "inlet"},
+    {"name": "p_out_t", "variable": "PT", "location": "outlet"}
+  ]
+}

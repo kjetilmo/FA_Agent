@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Results — FA Bot dashboard{% endblock %}
+{% block head_extra %}
+<style>
+  .results-head {
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-end;
+  }
+  .results-head h1 {
+    margin: 0 0 0.3rem 0;
+  }
+  .results-head-main { min-width: 0; }
+  .results-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--panel);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .results-toggle:hover { background: var(--row-hover); }
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 1rem;
+  }
+  .result-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 0.75rem;
+  }
+  .result-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 5;
+    min-height: 120px;
+    max-height: 180px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--input-static-bg);
+    overflow: hidden;
+  }
+  .result-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .result-thumb-empty {
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .result-card-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .result-card-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8rem;
+    align-items: baseline;
+  }
+  .result-card-title h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .result-card-title a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .result-card-title a:hover { text-decoration: underline; }
+  .result-kicker {
+    color: var(--dim);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .result-info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.8rem;
+    align-items: start;
+  }
+  .result-label {
+    margin: 0 0 0.25rem 0;
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .result-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .result-chip {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.12rem 0.45rem;
+    color: var(--text);
+    background: var(--input-static-bg);
+    font-size: 12px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .result-chip span {
+    color: var(--dim);
+    margin-left: 0.25rem;
+  }
+  .result-note {
+    color: var(--dim);
+    font-size: 12px;
+    margin: 0;
+  }
+  .result-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .result-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: #fff;
+    background: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .result-action.secondary {
+    color: var(--accent);
+    background: transparent;
+  }
+  @media (max-width: 720px) {
+    .results-head { display: block; }
+    .results-toggle { margin-top: 0.6rem; }
+    .results-grid { grid-template-columns: 1fr; }
+    .result-thumb { aspect-ratio: 16 / 7; max-height: none; }
+    .result-info-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<section class="results-head">
+  <div class="results-head-main">
+    <h1>Results</h1>
+    <p class="meta">Project scopes with indexed result data, lineage timelines, and topology-aware profile views.{% if hidden_case_count and not show_stale %} {{ hidden_case_count }} stale/archive result case{% if hidden_case_count != 1 %}s{% endif %} hidden.{% endif %}</p>
+  </div>
+  {% if show_stale %}
+  <a class="results-toggle" href="/results">Hide stale/archive</a>
+  {% else %}
+  <a class="results-toggle" href="/results?show_stale=1">Show stale/archive</a>
+  {% endif %}
+</section>
+
+{% if projects %}
+<div class="results-grid">
+  {% for project in projects %}
+  <article class="result-card">
+    <a class="result-thumb" href="{{ project.seed_href }}" aria-label="Open {{ project.name }} results">
+      {% if project.thumbnail_href %}
+        <img src="{{ project.thumbnail_href }}" alt="{{ project.name }} topology map thumbnail" loading="lazy" />
+      {% else %}
+        <span class="result-thumb-empty">No topology map</span>
+      {% endif %}
+    </a>
+
+    <div class="result-card-main">
+      <div class="result-card-title">
+        <h2><a href="{{ project.seed_href }}"><code>{{ project.name }}</code></a></h2>
+        <span class="result-kicker">{{ project.scope_count }} scope{% if project.scope_count != 1 %}s{% endif %}</span>
+      </div>
+
+      <div class="result-info-grid">
+        <div>
+          <p class="result-label">Scope</p>
+          <div class="result-chips">
+            {% for scope in project.groups[:8] %}
+              <span class="result-chip">{{ scope.name }}<span>{{ scope.case_count }}</span></span>
+            {% endfor %}
+            {% if project.groups | length > 8 %}
+              <span class="result-chip">+{{ (project.groups | length) - 8 }} more</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <p class="result-label">Available Data</p>
+          {% if project.data_views %}
+          <div class="result-chips">
+            {% for view in project.data_views %}
+              <span class="result-chip">{{ view.label }}<span>{{ view.detail }}</span></span>
+            {% endfor %}
+          </div>
+          {% else %}
+            <p class="result-note">No .tpl or .ppl files indexed yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <p class="result-note">{{ project.insight }}{% if project.seed_label %} Representative layout: {{ project.seed_label }}.{% endif %}</p>
+
+      <div class="result-actions">
+        <a class="result-action" href="{{ project.seed_href }}">Open results</a>
+        <a class="result-action secondary" href="{{ project.report_href }}">Report</a>
+        {% if project.seed_case_href %}<a class="result-action secondary" href="{{ project.seed_case_href }}">Seed case</a>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No projects with indexed cases.</p>
+{% endif %}
+
+{% endblock %}

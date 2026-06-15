@@ -1,0 +1,10 @@
+{
+  "_comment": "Example fetch-bathymetry input. Two waypoints in the North Sea (illustrative only). Run with: fabot fetch-bathymetry waypoints-input.json --out fetched.json",
+  "waypoints": [
+    {"longitude_deg": 2.50, "latitude_deg": 60.30},
+    {"longitude_deg": 2.65, "latitude_deg": 60.40}
+  ],
+  "spacing_m": 100.0,
+  "backend": "opentopodata",
+  "dataset": "gebco2020"
+}

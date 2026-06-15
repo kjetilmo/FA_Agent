@@ -1,0 +1,49 @@
+{# Live in-flight cases with progress bars. Driven by scan_runs (not the
+   anchored tree), so unanchored running cases are still visible. #}
+{% if running_rows %}
+<table class="procs running-table">
+  <thead>
+    <tr>
+      <th>Case</th>
+      <th>Mode</th>
+      <th>Progress</th>
+      <th>Elapsed</th>
+      <th>ETA</th>
+      <th>Started</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in running_rows %}
+    <tr class="row-running">
+      <td>
+        <a class="tree-case-name"
+           href="/cases/{% if r.slug %}{{ r.slug }}/{% endif %}{{ r.name }}">{{ r.name }}</a>
+        {% if r.slug %}<span class="dim running-slug">{{ r.slug }}</span>{% endif %}
+      </td>
+      <td>{% if r.mode %}{{ r.mode }}{% else %}<span class="dim">—</span>{% endif %}</td>
+      <td class="running-progress">
+        {% if r.progress and (r.progress.olga_pct is not none or r.progress.expected_s is not none) %}
+        <div class="bar"
+             title="{% if r.progress.source == 'olga' %}OLGA: {{ r.progress.olga_pct | round(1) }}% of simulation completed{% else %}estimated from sibling-case durations{% endif %}">
+          <div class="bar-fill{% if r.progress.source != 'olga' %} bar-fill-estimated{% endif %}"
+               style="width: {{ (100 * r.progress.fraction) | round(1) }}%"></div>
+          <span class="bar-label">{{ (100 * r.progress.fraction) | round(0) | int }}%{% if r.progress.source != 'olga' %} ~{% endif %}</span>
+        </div>
+        {% else %}
+        <span class="dim">running…</span>
+        {% endif %}
+      </td>
+      <td>{% if r.progress %}{{ r.progress.elapsed_s | duration }}{% else %}<span class="dim">—</span>{% endif %}</td>
+      <td>
+        {% if r.progress and r.progress.eta_s is not none and r.progress.eta_s > 0 %}
+          {{ r.progress.eta_s | duration }}
+        {% else %}<span class="dim">—</span>{% endif %}
+      </td>
+      <td>{% if r.started_at is not none %}{{ r.started_at | timestamp }}{% else %}<span class="dim">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty dim">No simulations in flight.</p>
+{% endif %}

@@ -1,0 +1,47 @@
+{
+  "_comment": "Life-of-field production profile. Total liquid is held constant at 30 000 bbl/d while oil declines and water rises. GOR = 150 Sm3/Sm3 constant. Mass-flow values use rho_oil=850, rho_water=1025, rho_gas_std=0.85 kg/Sm3. See README.md for derivation.",
+  "constants": {
+    "gor_sm3_per_sm3": 150.0,
+    "outlet_pressure_pa": 2500000.0,
+    "inlet_temperature_C": 75.0,
+    "max_fwhp_pa": 15000000.0,
+    "rho_oil_kg_m3": 850.0,
+    "rho_water_kg_m3": 1025.0,
+    "rho_gas_std_kg_sm3": 0.85
+  },
+  "points": [
+    {
+      "name": "plateau",
+      "oil_bbl_d": 30000,
+      "water_bbl_d": 0,
+      "water_cut": 0.00,
+      "q_oil_kg_s": 46.93,
+      "q_water_kg_s": 0.00,
+      "q_gas_kg_s": 7.04,
+      "inlet_mass_flow_kg_s": 53.97,
+      "inlet_gas_mass_fraction": 0.130
+    },
+    {
+      "name": "midlife",
+      "oil_bbl_d": 15000,
+      "water_bbl_d": 15000,
+      "water_cut": 0.50,
+      "q_oil_kg_s": 23.46,
+      "q_water_kg_s": 28.29,
+      "q_gas_kg_s": 3.52,
+      "inlet_mass_flow_kg_s": 55.27,
+      "inlet_gas_mass_fraction": 0.064
+    },
+    {
+      "name": "latelife",
+      "oil_bbl_d": 5000,
+      "water_bbl_d": 25000,
+      "water_cut": 0.83,
+      "q_oil_kg_s": 7.82,
+      "q_water_kg_s": 47.16,
+      "q_gas_kg_s": 1.17,
+      "inlet_mass_flow_kg_s": 56.15,
+      "inlet_gas_mass_fraction": 0.021
+    }
+  ]
+}

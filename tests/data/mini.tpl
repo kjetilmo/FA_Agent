@@ -1,0 +1,17 @@
+'OLGA 2025.1.2'
+'PROJECT'
+'fabot'
+'TITLE'
+'MiniCase'
+'AUTHOR'
+'fabot'
+'DATE'
+'2026-05-01'
+CATALOG
+2
+'PT:FP_PIPELINE:PIPE-1:1' 'PA' 'Pressure'
+'TM:FP_PIPELINE:PIPE-1:1' 'C' 'Fluid temperature'
+TIME SERIES
+0.0 1.0E7 60.0
+10.0 1.1E7 58.0
+20.0 1.2E7 56.0

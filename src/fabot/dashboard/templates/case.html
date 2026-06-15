@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} — FA Bot dashboard{% endblock %}
+{% block head_extra %}
+<script src="/vendor/cytoscape.min.js"></script>
+<style>
+  #case-cy { width: 100%; height: 420px; border: 1px solid var(--border, #444); background: var(--cy-bg, #fafafa); }
+  [data-theme="dark"] #case-cy { --cy-bg: #1c1c1c; }
+  .branch-profile-pane { margin-top: 0.75rem; }
+  .branch-profile-pane .hint { opacity: 0.7; font-size: 0.9rem; }
+  .branch-profile-pane svg { max-width: 100%; height: auto; }
+  .topo-toolbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .topo-status { font-size: 0.85rem; opacity: 0.75; }
+  .topo-status.saving { color: #c08000; }
+  .topo-status.saved { color: #2a8a2a; }
+  .topo-status.error { color: #c03030; }
+</style>
+{% endblock %}
+{% block content %}
+
+<nav class="crumbs"><a href="/">← all cases</a></nav>
+<h1>{{ slug or '(root)' }} / <code>{{ name }}</code></h1>
+
+{% if entry %}
+<p class="meta">
+  status: <span class="status status-{{ entry.status }}">{{ entry.status }}</span>
+  {% if entry.mode %}· mode: {{ entry.mode }}{% endif %}
+  {% if entry.duration_s %}· duration: {{ entry.duration_s | duration }}{% endif %}
+  · workdir: <code>{{ workdir }}</code>
+</p>
+{% endif %}
+
+<p class="meta">
+  <a href="/cases/{% if slug %}{{ slug }}/{% endif %}{{ name }}/explorer">inspect this case output (.tpl / .ppl)</a>
+  {% if results_href %} · <a href="{{ results_href }}">open project results</a>{% endif %}
+  {% if scope_doc %} · <a href="{{ scope_doc.href }}">open {{ scope_doc.label | lower }}</a>{% endif %}
+</p>
+
+<section class="panel">
+  <h2>Network</h2>
+  {% if spec_error %}
+    <div class="error">Could not validate CaseSpec: {{ spec_error }}</div>
+  {% else %}
+    <div id="case-cy"></div>
+    <div class="topo-toolbar" style="margin-top: 0.5rem;">
+      <button type="button" id="btn-save-report" disabled>Save layout for reporting</button>
+      <select id="basis-picker" style="display:none;"></select>
+      <span id="save-status" class="topo-status"></span>
+    </div>
+    <div class="branch-profile-pane">
+      <p class="hint" id="branch-hint">Click a branch (edge) to show its elevation profile.</p>
+      <div id="branch-profile"></div>
+    </div>
+    <script>
+    (function () {
+      const slug = {{ slug | tojson }};
+      const name = {{ name | tojson }};
+      const baseUrl = '/cases/' + (slug ? encodeURIComponent(slug).replace(/%2F/g, '/') + '/' : '') + encodeURIComponent(name);
+      const hint = document.getElementById('branch-hint');
+      const profile = document.getElementById('branch-profile');
+      const btnSave = document.getElementById('btn-save-report');
+      const basisPicker = document.getElementById('basis-picker');
+      const saveStatus = document.getElementById('save-status');
+      let branchNames = [];
+      let cyInstance = null;
+      let reportTarget = { project: '', basis_matches: [] };
+
+      function setSaveStatus(text, cls) {
+        saveStatus.textContent = text;
+        saveStatus.className = 'topo-status ' + (cls || '');
+      }
+
+      function nodesPayload() {
+        const out = {};
+        cyInstance.nodes().forEach((n) => {
+          const data = n.data();
+          if (data.category !== 'node' && data.category !== 'source') return;
+          const p = n.position();
+          out[n.id()] = { x: p.x / 200.0, y: -p.y / 120.0 };
+        });
+        return out;
+      }
+
+      async function saveLayoutForReporting() {
+        if (!cyInstance) return;
+        const matches = reportTarget.basis_matches || [];
+        if (matches.length === 0) {
+          setSaveStatus('No matching basis under runs/' + reportTarget.project + '/basis/.', 'error');
+          return;
+        }
+        let basisQuery = '';
+        if (matches.length > 1) {
+          if (basisPicker.style.display !== 'none' && basisPicker.value) {
+            basisQuery = '?basis=' + encodeURIComponent(basisPicker.value);
+          } else {
+            // Reveal picker and ask user to choose.
+            basisPicker.innerHTML = '';
+            matches.forEach((m) => {
+              const opt = document.createElement('option');
+              opt.value = m; opt.textContent = m;
+              basisPicker.appendChild(opt);
+            });
+            basisPicker.style.display = '';
+            setSaveStatus('Multiple bases match — pick one and click Save again.', 'saving');
+            return;
+          }
+        }
+        setSaveStatus('Saving…', 'saving');
+        try {
+          const r = await fetch(baseUrl + '/network/save-layout' + basisQuery, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nodes: nodesPayload() }),
+          });
+          if (r.status === 409) {
+            const out = await r.json();
+            const cands = out.candidates || [];
+            basisPicker.innerHTML = '';
+            cands.forEach((m) => {
+              const opt = document.createElement('option');
+              opt.value = m; opt.textContent = m;
+              basisPicker.appendChild(opt);
+            });
+            basisPicker.style.display = '';
+            setSaveStatus('Multiple bases match — pick one and click Save again.', 'saving');
+            return;
+          }
+          if (!r.ok) {
+            const t = await r.text();
+            setSaveStatus('Save failed: ' + r.status + ' ' + t, 'error');
+            return;
+          }
+          const out = await r.json();
+          setSaveStatus('Saved to ' + out.basis + '.layout.json · PNG refreshed.', 'saved');
+        } catch (e) {
+          setSaveStatus('Save failed: ' + e, 'error');
+        }
+      }
+
+      btnSave.addEventListener('click', saveLayoutForReporting);
+
+      const styles = [
+        { selector: 'node[category="node"]', style: {
+            label: 'data(label)', 'text-wrap': 'wrap', 'text-valign': 'center',
+            'text-halign': 'center', 'font-size': 11, color: '#222',
+            'background-color': '#cce5ff', shape: 'round-rectangle',
+            width: 'label', height: 'label', padding: 8,
+            'border-width': 1, 'border-color': '#3a6090' } },
+        { selector: 'node[kind="closed"]', style: {
+            'background-color': '#f0f0f0', shape: 'ellipse', 'border-color': '#888' } },
+        { selector: 'node[kind="junction"]', style: {
+            'background-color': '#ffeebb', shape: 'diamond', 'border-color': '#a07020' } },
+        { selector: 'node[category="source"]', style: {
+            label: 'data(label)', 'text-wrap': 'wrap', 'text-valign': 'center',
+            'text-halign': 'center', 'font-size': 10, color: '#fff',
+            'background-color': '#117733', shape: 'triangle',
+            width: 60, height: 60, padding: 4 } },
+        { selector: 'edge[category="branch"]', style: {
+            label: 'data(label)', 'text-wrap': 'wrap', 'font-size': 10,
+            'text-background-color': '#fff', 'text-background-opacity': 0.85,
+            'text-background-padding': 2, color: '#222',
+            width: 3, 'line-color': '#555', 'curve-style': 'bezier',
+            'target-arrow-shape': 'triangle', 'target-arrow-color': '#555' } },
+        { selector: 'edge[category="branch"]:selected', style: {
+            'line-color': '#c04020', 'target-arrow-color': '#c04020', width: 5 } },
+        { selector: 'edge[category="source-link"]', style: {
+            width: 1.5, 'line-color': '#117733', 'line-style': 'dashed',
+            'target-arrow-shape': 'triangle', 'target-arrow-color': '#117733',
+            'curve-style': 'bezier' } },
+      ];
+
+      function branchFromEdgeId(id) {
+        const prefix = 'branch::';
+        return id.startsWith(prefix) ? id.slice(prefix.length) : null;
+      }
+
+      async function showBranch(branchName) {
+        hint.textContent = 'Loading profile for branch ' + branchName + '…';
+        profile.innerHTML = '';
+        const idx = branchNames.indexOf(branchName);
+        if (idx < 0) { hint.textContent = 'Branch not found: ' + branchName; return; }
+        try {
+          const r = await fetch(baseUrl + '/network.svg?branch=' + idx);
+          if (!r.ok) { hint.textContent = 'Profile fetch failed: ' + r.status; return; }
+          const svg = await r.text();
+          hint.textContent = 'Branch ' + branchName + ' — elevation profile (hover pipes for detail).';
+          profile.innerHTML = svg;
+        } catch (e) { hint.textContent = 'Profile fetch error: ' + e; }
+      }
+
+      (async function init() {
+        const r = await fetch(baseUrl + '/network/elements');
+        if (!r.ok) {
+          document.getElementById('case-cy').innerHTML =
+            '<div class="error">Network fetch failed: ' + r.status + '</div>';
+          return;
+        }
+        const data = await r.json();
+        branchNames = data.branches || [];
+        reportTarget = data.report_target || { project: '', basis_matches: [] };
+        const positionable = (data.elements || []).filter(
+          (e) => e.data && (e.data.category === 'node' || e.data.category === 'source')
+        );
+        const hasPresetPositions = positionable.length > 0 && positionable.every(
+          (e) => e.position && typeof e.position.x === 'number'
+        );
+        const cy = cytoscape({
+          container: document.getElementById('case-cy'),
+          elements: data.elements,
+          style: styles,
+          layout: hasPresetPositions
+            ? { name: 'preset' }
+            : { name: 'breadthfirst', directed: true, padding: 30, spacingFactor: 1.2 },
+          wheelSensitivity: 0.2,
+          autounselectify: false,
+        });
+        cyInstance = cy;
+        // Surface whether a previously saved layout was applied.
+        if (reportTarget.applied_layout) {
+          setSaveStatus('Loaded saved layout from ' + reportTarget.applied_layout + '.layout.json.', 'saved');
+        }
+        // Enable the save button when a candidate basis exists.
+        if ((reportTarget.basis_matches || []).length > 0) {
+          btnSave.disabled = false;
+          btnSave.title = 'Persist current node layout to runs/' +
+            reportTarget.project + '/plots/<basis>.layout.json and regenerate the report PNG.';
+        } else if (reportTarget.project) {
+          btnSave.title = 'No basis under runs/' + reportTarget.project +
+            '/basis/ matches this case network — cannot save.';
+        } else {
+          btnSave.title = 'Case is at runs/ root; no project to save into.';
+        }
+        cy.on('tap', 'edge[category="branch"]', (evt) => {
+          const id = evt.target.id();
+          const bn = branchFromEdgeId(id);
+          if (bn) showBranch(bn);
+        });
+        cy.on('mouseover', 'edge[category="branch"]', (evt) => {
+          evt.target.style('line-color', '#c04020');
+        });
+        cy.on('mouseout', 'edge[category="branch"]', (evt) => {
+          evt.target.removeStyle('line-color');
+        });
+        // Auto-show the first branch so the page isn't empty.
+        if (branchNames.length > 0) showBranch(branchNames[0]);
+      })();
+    })();
+    </script>
+  {% endif %}
+</section>
+
+{% if result %}
+<section class="panel">
+  <h2>Results</h2>
+  {% if result.status == 'failed' %}
+  <p class="error">FAILED: {{ result.error }}</p>
+  {% endif %}
+  {% set _msgs = result.get('olga_messages') if result is mapping else (result.olga_messages or []) %}
+  {% if _msgs %}
+  <h3>OLGA messages <span class="dim">(verbatim from opi.exe)</span></h3>
+  <ul class="olga-msgs">
+    {% for m in _msgs %}
+    <li class="{% if 'ERROR' in m or 'ABNORMAL' in m %}olga-error{% else %}olga-warn{% endif %}"><code>{{ m }}</code></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% set _prog = result.get('olga_progress_pct') if result is mapping else result.olga_progress_pct %}
+  {% set _stop = result.get('olga_normal_stop') if result is mapping else result.olga_normal_stop %}
+  {% if _prog is not none or _stop is not none %}
+  <p class="meta">
+    {% if _prog is not none %}simulation progress: {{ '%.1f' % _prog }}%{% endif %}
+    {% if _stop is true %} · OLGA NORMAL STOP{% endif %}
+    {% if _stop is false %} · <span class="error">no NORMAL STOP banner</span>{% endif %}
+  </p>
+  {% endif %}
+  {% if result.kpis %}
+  <h3>KPIs</h3>
+  <table class="kv">
+    {% for k, v in result.kpis.items() %}
+    <tr><th>{{ k }}</th><td>{% if v is none %}—{% else %}{{ '%.6g' % v }}{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if result.transient_kpis %}
+  <h3>Transient KPIs</h3>
+  <table class="kv">
+    {% for k, v in result.transient_kpis.items() %}
+    <tr><th>{{ k }}</th><td>{% if v is none %}never crossed{% else %}{{ '%.6g' % v }} s{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if result.scalars %}
+  <h3>Scalars</h3>
+  <table class="kv-3">
+    <thead><tr><th>name</th><th>value</th><th>location</th></tr></thead>
+    <tbody>
+    {% for name, sv in result.scalars.items() %}
+    <tr><td>{{ name }}</td><td>{{ '%.6g' % sv.value }} {{ sv.unit }}</td><td><code>{{ sv.location }}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if result.profiles or result.trends %}
+  <h3>Arrays</h3>
+  <ul class="arrays">
+    {% for name, ar in (result.profiles or {}).items() %}
+    <li><strong>profile</strong> <code>{{ name }}</code> · {{ ar.n_rows }} rows · {{ ar.columns | join(', ') }}
+        · <span class="dim">{{ ar.path }}</span></li>
+    {% endfor %}
+    {% for name, ar in (result.trends or {}).items() %}
+    <li><strong>trend</strong> <code>{{ name }}</code> · {{ ar.n_rows }} rows · {{ ar.columns | join(', ') }}
+        · <span class="dim">{{ ar.path }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if log_name %}
+<section class="panel">
+  <h2>Live OLGA log <span class="dim">({{ log_name }})</span></h2>
+  <pre id="tail" class="tail-pane"></pre>
+  <script>
+    (function () {
+      var pre = document.getElementById('tail');
+      var es = new EventSource('/cases/{% if slug %}{{ slug }}/{% endif %}{{ name }}/tail');
+      function append(line) {
+        var span = document.createElement('span');
+        var u = line.toUpperCase();
+        if (u.indexOf('ERROR') !== -1 || u.indexOf('ABNORMAL STOP') !== -1) {
+          span.className = 'olga-error';
+        } else if (u.indexOf('WARNING') !== -1) {
+          span.className = 'olga-warn';
+        }
+        span.textContent = line + '\n';
+        pre.appendChild(span);
+      }
+      es.onmessage = function (e) {
+        append(e.data);
+        pre.scrollTop = pre.scrollHeight;
+      };
+      es.addEventListener('done', function () { es.close(); pre.appendChild(document.createTextNode('\n[run finished]\n')); });
+      es.addEventListener('idle', function () { es.close(); pre.appendChild(document.createTextNode('\n[tail idle]\n')); });
+      es.onerror = function () { es.close(); };
+    })();
+  </script>
+</section>
+{% endif %}
+
+{% if files %}
+<section class="panel">
+  <h2>Files <span class="dim">(workdir artifacts)</span></h2>
+  <p class="dim">Download the OLGA inputs (e.g. <code>.genkey</code>) to re-run this case locally with <code>opi.exe</code>.</p>
+  <table class="kv-3">
+    <thead><tr><th>file</th><th>size</th><th></th></tr></thead>
+    <tbody>
+    {% for f in files %}
+    <tr>
+      <td><code>{{ f.name }}</code></td>
+      <td>{{ f.size_h }}</td>
+      <td><a href="/cases/{% if slug %}{{ slug }}/{% endif %}{{ name }}/files/{{ f.name }}" download="{{ f.name }}">download</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% endblock %}
